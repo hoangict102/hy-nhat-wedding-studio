@@ -23,10 +23,11 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
   onSelectPhoto,
 }) => {
   const filmstripRef = useRef<HTMLDivElement | null>(null);
-  const [deckIndex, setDeckIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   if (!photos || photos.length === 0) return null;
 
+  const safeIdx = activeIndex % photos.length;
   const effectCls = `fx-${photoEffect}`;
   const filterCls = `flt-${photoFilter}`;
 
@@ -36,20 +37,97 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
     el.scrollBy({ left: dir * 260, behavior: 'smooth' });
   };
 
-  const nextDeckCard = () => {
-    setDeckIndex((i) => (i + 1) % photos.length);
-  };
-
-  const prevDeckCard = () => {
-    setDeckIndex((i) => (i - 1 + photos.length) % photos.length);
-  };
+  const nextCard = () => setActiveIndex((i) => (i + 1) % photos.length);
+  const prevCard = () => setActiveIndex((i) => (i - 1 + photos.length) % photos.length);
 
   return (
     <section className="inv-section inv-gallery-section">
       <p className="inv-section-kicker">KHOẢNH KHẮC ĐÁNG NHỚ</p>
       <h2 className="inv-section-title">Album Ảnh Cưới</h2>
 
-      {/* 1. EDITORIAL MASONRY */}
+      {/* 1. 3D COVERFLOW PERSPECTIVE CAROUSEL (NHẬT BÌNH ĐỎ SIGNATURE) */}
+      {layout === 'coverflow-3d' && (
+        <div className="inv-coverflow-shell">
+          <div className="coverflow-stage">
+            {photos.map((photo, index) => {
+              let delta = index - safeIdx;
+              if (delta > photos.length / 2) delta -= photos.length;
+              if (delta < -photos.length / 2) delta += photos.length;
+              const abs = Math.abs(delta);
+              const isCenter = delta === 0;
+              const visible = abs <= 2;
+
+              const tx = delta * 112;
+              const tz = isCenter ? 0 : -110 - abs * 30;
+              const ry = delta === 0 ? 0 : delta < 0 ? 28 : -28;
+              const scale = isCenter ? 1 : Math.max(0.74, 0.86 - (abs - 1) * 0.1);
+
+              return (
+                <figure
+                  key={photo.id}
+                  className={`coverflow-slide ${isCenter ? `is-center ${effectCls}` : ''}`}
+                  style={{
+                    zIndex: 10 - abs,
+                    opacity: visible ? (isCenter ? 1 : Math.max(0.32, 0.72 - (abs - 1) * 0.25)) : 0,
+                    pointerEvents: visible ? 'auto' : 'none',
+                    transform: `translate3d(${tx}px, 0, ${tz}px) rotateY(${ry}deg) scale(${scale})`,
+                  }}
+                  onClick={() => {
+                    if (isCenter) {
+                      onSelectPhoto({ url: photo.url, caption: photo.caption });
+                    } else {
+                      setActiveIndex(index);
+                    }
+                  }}
+                >
+                  <div className="photo-stage-box">
+                    <img src={photo.url} alt={photo.caption || 'Ảnh cưới'} className={filterCls} />
+                    <span className="photo-fx-sheen" aria-hidden="true" />
+                  </div>
+                </figure>
+              );
+            })}
+          </div>
+
+          {photos[safeIdx]?.caption && (
+            <p className="coverflow-caption">{photos[safeIdx].caption}</p>
+          )}
+
+          <div className="coverflow-controls">
+            <button
+              type="button"
+              className="inv-mini-circle-btn"
+              onClick={prevCard}
+              aria-label="Ảnh trước"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <div className="coverflow-dots" role="tablist" aria-label="Chọn ảnh">
+              {photos.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`coverflow-dot ${i === safeIdx ? 'is-active' : ''}`}
+                  onClick={() => setActiveIndex(i)}
+                  aria-label={`Xem ảnh ${i + 1}`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="inv-mini-circle-btn"
+              onClick={nextCard}
+              aria-label="Ảnh kế tiếp"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2. EDITORIAL MASONRY */}
       {layout === 'editorial-masonry' && (
         <div className="inv-gallery-grid">
           {photos.map((photo, index) => (
@@ -68,7 +146,7 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
         </div>
       )}
 
-      {/* 2. POLAROID SCATTER SCRAPBOOK */}
+      {/* 3. POLAROID SCATTER SCRAPBOOK */}
       {layout === 'polaroid-scatter' && (
         <div className="inv-polaroid-grid">
           {photos.map((photo, index) => {
@@ -95,7 +173,7 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
         </div>
       )}
 
-      {/* 3. 35MM FILMSTRIP CAROUSEL */}
+      {/* 4. 35MM FILMSTRIP CAROUSEL */}
       {layout === 'filmstrip-carousel' && (
         <div className="inv-filmstrip-shell">
           <div className="filmstrip-sprockets" aria-hidden="true" />
@@ -141,12 +219,12 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
         </div>
       )}
 
-      {/* 4. INTERACTIVE STACK DECK */}
+      {/* 5. INTERACTIVE STACK DECK */}
       {layout === 'stack-deck' && (
         <div className="inv-stack-deck-wrap">
           <div className="inv-stack-stage">
             {photos.map((photo, index) => {
-              const offset = (index - deckIndex + photos.length) % photos.length;
+              const offset = (index - safeIdx + photos.length) % photos.length;
               const isFront = offset === 0;
               const visible = offset <= 3;
               const rotate = offset === 0 ? 0 : offset === 1 ? 4.5 : offset === 2 ? -4.5 : 7;
@@ -165,7 +243,7 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
                     transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotate}deg) scale(${scale})`,
                   }}
                   onClick={() => {
-                    if (isFront) nextDeckCard();
+                    if (isFront) nextCard();
                   }}
                 >
                   <div className="photo-stage-box">
@@ -195,7 +273,7 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
             <button
               type="button"
               className="inv-mini-circle-btn"
-              onClick={prevDeckCard}
+              onClick={prevCard}
               aria-label="Tấm trước"
             >
               <ChevronLeft size={16} />
@@ -203,13 +281,13 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
             <span className="stack-counter mono">
               <Layers size={13} />
               <span>
-                {deckIndex + 1} / {photos.length} • Chạm ảnh để lật
+                {safeIdx + 1} / {photos.length} • Chạm ảnh để lật
               </span>
             </span>
             <button
               type="button"
               className="inv-mini-circle-btn"
-              onClick={nextDeckCard}
+              onClick={nextCard}
               aria-label="Tấm kế tiếp"
             >
               <ChevronRight size={16} />

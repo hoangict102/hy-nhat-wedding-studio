@@ -4,13 +4,13 @@
 
 ## Tính năng nổi bật
 
-- **8 Bộ sưu tập mẫu thiệp thiết kế riêng (bố cục bìa khác nhau)**: *Lụa Son* (Vòm Đông Dương), *Đông Dương* (Khung viền vàng ngọc bích), *Vườn Mơ* (Bìa tạp chí tràn viền), *Trăng Bạc* (Dạ tiệc nhung & ánh kim), *Anh Đào* (Huy chương Oval & hoa anh đào), *Tạp Chí Vogue* (Bìa thời trang đen trắng hiện màu khi chạm), *Phố Cổ Film* (Polaroid & cuộn phim 35mm), *Biển Xanh* (Xanh sứ & cát nắng).
+- **12 Bộ sưu tập mẫu thiệp thiết kế riêng (bố cục bìa khác nhau)**: *Nhật Bình Đỏ* (Cung đình đèn lồng, quạt xếp & Song Hỷ), *Song Hỷ Đỏ* (Đỏ hoàng gia & vòm chỉ trắng), *Vườn Kính Xanh* (Vòm nhà kính mờ & thảo mộc), *Lụa Nắng Tem Thư* (Khung tem thư & dấu bưu điện), *Lụa Son*, *Đông Dương*, *Vườn Mơ*, *Trăng Bạc*, *Anh Đào*, *Tạp Chí Vogue*, *Phố Cổ Film*, *Biển Xanh*.
 - **Xưởng Hiệu Ứng Ảnh & Album Tương Tác**:
-  - **5 khung ảnh bìa**: Vòm Đông Dương, Huy chương Oval, Khung Tạp Chí, Ảnh Film Polaroid, Tràn viền Điện Ảnh.
+  - **6 khung ảnh bìa**: Vòm Đông Dương, Tem Thư Cổ Điển (dấu bưu điện tròn), Huy chương Oval, Khung Tạp Chí, Ảnh Film Polaroid, Tràn viền Điện Ảnh.
   - **6 hiệu ứng chuyển động ảnh**: Điện ảnh Ken Burns, Ánh kim lướt qua, Nổi 3D lơ lửng (nghiêng theo con trỏ), Vén màn nghệ thuật, Đung đưa & vân phim 35mm, Sương mờ nở rộ.
   - **6 bộ lọc màu nghệ thuật**: Tự nhiên, Phim Kodak ấm, Mơ màng Pastel, Đen trắng Tạp chí (hiện màu khi chạm), Hoài niệm Xưa, Ánh nến Dạ tiệc.
-  - **4 kiểu Album ảnh cưới**: Lưới Tạp Chí, Sổ dán Polaroid, Cuộn phim 35mm trượt ngang và Xếp lớp lật ảnh tương tác.
-- **Trải nghiệm mở thiệp tinh tế**: Hiệu ứng phong bì & dấu sáp tự động mở khóa phát nhạc nền, 4 hiệu ứng không gian nền (cánh hoa vàng, hoa anh đào, bụi ánh kim, tĩnh lặng), đếm ngược ngày cưới, Lightbox, Hộp Mừng Cưới tạo mã QR, Xác nhận tham dự (RSVP) và Sổ Lưu Bút.
+  - **5 kiểu Album ảnh cưới**: Coverflow 3D xoay nghiêng, Lưới Tạp Chí, Sổ dán Polaroid, Cuộn phim 35mm trượt ngang và Xếp lớp lật ảnh tương tác.
+- **Trải nghiệm mở thiệp tinh tế**: Bìa mở thiệp với lời chào cá nhân hóa (`Thân Mời` & hỗ trợ tham số `?guest=...`), tự động cuộn mượt, lịch tháng đánh dấu trái tim & xuất Google Calendar, phong bao Lì Xì Hộp Quà Mừng kèm mã QR, Xác nhận tham dự (RSVP) và Sổ Lưu Bút.
 - **Phòng Cắt & Chỉnh Nhạc (Web Audio Studio)**:
   - Hỗ trợ tải tệp âm thanh từ máy (`MP3`, `WAV`, `M4A`, `OGG`, `AAC`, `FLAC`) kèm 3 giai điệu mẫu tích hợp sẵn.
   - Sóng âm Canvas độ phân giải cao hỗ trợ kéo thả cắt điểm đầu/cuối, trượt vùng chọn, phóng to lên tới `12x` và tua nghe thử tức thì.

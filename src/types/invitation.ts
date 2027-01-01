@@ -1,4 +1,8 @@
 export type ThemeId =
+  | 'nhat-binh-do'
+  | 'song-hy-do'
+  | 'vuon-kinh-xanh'
+  | 'tem-thu-lua-nang'
   | 'lua-son'
   | 'dong-duong'
   | 'vuon-mo'
@@ -9,6 +13,10 @@ export type ThemeId =
   | 'bien-xanh';
 
 export type HeroLayoutStyle =
+  | 'nhat-binh-imperial'
+  | 'song-hy-crimson'
+  | 'glass-garden'
+  | 'postage-silk'
   | 'arch-classic'
   | 'indochine-frame'
   | 'magazine-cover'
@@ -23,6 +31,7 @@ export type PhotoFrameStyle =
   | 'oval'
   | 'editorial-rect'
   | 'polaroid'
+  | 'postage-stamp'
   | 'full-bleed';
 
 export type PhotoEffectStyle =
@@ -42,12 +51,13 @@ export type PhotoFilterStyle =
   | 'moody-gold';
 
 export type GalleryLayoutStyle =
+  | 'coverflow-3d'
   | 'editorial-masonry'
   | 'polaroid-scatter'
   | 'filmstrip-carousel'
   | 'stack-deck';
 
-export type AtmosphereStyle = 'petals' | 'gold-dust' | 'sakura' | 'none';
+export type AtmosphereStyle = 'song-hy' | 'petals' | 'gold-dust' | 'sakura' | 'none';
 
 export type TonePreset = 'original' | 'warm' | 'soft' | 'crystal';
 
@@ -122,6 +132,7 @@ export interface WeddingInvitation {
   photoFilter: PhotoFilterStyle;
   galleryLayout: GalleryLayoutStyle;
   atmosphere: AtmosphereStyle;
+  guestSalutation?: string;
   envelopeEnabled: boolean;
   petalsEnabled: boolean;
   ceremonyType: 'Lễ Thành Hôn' | 'Lễ Vu Quy' | 'Tiệc Báo Hỷ';

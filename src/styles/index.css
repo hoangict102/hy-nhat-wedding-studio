@@ -3716,3 +3716,941 @@ img {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   V3 UPGRADE: NHẬT BÌNH ĐỎ, SONG HỶ ĐỎ, VƯỜN KÍNH XANH, TEM THƯ LỤA NẮNG,
+   3D COVERFLOW, MONTHLY HEART CALENDAR, LÌ XÌ GIFT BOX & AUTO-SCROLL
+   ========================================================================== */
+
+/* Floating Song Hỷ 囍 Atmosphere */
+.atmos-song-hy .petal-dot {
+  width: auto;
+  height: auto;
+  background: transparent;
+  border-radius: 0;
+  color: var(--inv-accent);
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Smooth Auto-Scroll Toggle next to Music Pill */
+.inv-music-pill {
+  gap: 8px;
+  align-items: center;
+}
+
+.inv-autoscroll-btn {
+  pointer-events: auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--inv-border);
+  background: var(--inv-surface);
+  color: var(--inv-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  transition: all 0.18s ease;
+}
+
+.inv-autoscroll-btn:hover {
+  border-color: var(--inv-accent);
+  color: var(--inv-accent);
+}
+
+.inv-autoscroll-btn.is-active {
+  background: var(--inv-accent);
+  border-color: var(--inv-accent);
+  color: #fffaf4;
+}
+
+/* ==========================================================================
+   ENHANCED HERITAGE ENVELOPE COVER (THÂN MỜI & MỞ THIỆP)
+   ========================================================================== */
+
+.envelope-overlay.is-heritage-cover {
+  background: radial-gradient(circle at 50% 42%, #4c2d1c 0%, #2d190e 100%);
+  overflow: hidden;
+}
+
+.cover-songhy-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #f3d7a0;
+  font-family: Georgia, serif;
+  font-weight: 700;
+}
+
+.cover-songhy-field span {
+  position: absolute;
+  user-select: none;
+}
+
+.envelope-overlay.is-heritage-cover .envelope-card {
+  background: #f7eedc;
+  color: #482f1e;
+  border: 1px solid rgba(200, 35, 35, 0.25);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+}
+
+.env-blossom-tl {
+  position: absolute;
+  top: -8px;
+  left: -14px;
+  width: 118px;
+  pointer-events: none;
+  z-index: 3;
+  transition: transform 0.65s ease;
+}
+
+.env-lantern-tr {
+  position: absolute;
+  top: -6px;
+  right: 8px;
+  width: 48px;
+  pointer-events: none;
+  z-index: 3;
+  transform-origin: top center;
+  animation: lanternSway 4.8s ease-in-out infinite;
+  transition: transform 0.65s ease;
+}
+
+.env-fan-bl {
+  position: absolute;
+  bottom: -6px;
+  left: -12px;
+  width: 90px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.9;
+  transition: transform 0.65s ease;
+}
+
+.envelope-overlay.is-opening .env-blossom-tl {
+  transform: translate(-36px, -28px) scale(1.15);
+}
+
+.envelope-overlay.is-opening .env-lantern-tr {
+  transform: translate(32px, -30px) scale(1.15);
+}
+
+.envelope-overlay.is-opening .env-fan-bl {
+  transform: translate(-30px, 28px) scale(1.15);
+}
+
+.envelope-top-seal {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.28), transparent 55%),
+    var(--inv-seal);
+  color: #fff5e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24), inset 0 0 0 3px rgba(255, 238, 200, 0.35);
+  transition: transform 0.55s ease, opacity 0.55s ease;
+}
+
+.envelope-overlay.is-opening .envelope-top-seal {
+  transform: scale(1.85);
+  opacity: 0;
+}
+
+.envelope-fleuron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  color: var(--inv-gold);
+}
+
+.envelope-fleuron span {
+  width: 44px;
+  height: 1px;
+  background: var(--inv-border);
+}
+
+.envelope-fleuron i {
+  font-style: normal;
+  font-size: 14px;
+}
+
+.envelope-thanmoi {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.envelope-guest-pill {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(182, 145, 86, 0.16);
+  border: 1px solid var(--inv-border);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.envelope-open-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 30px;
+  border-radius: 999px;
+  border: none;
+  background: var(--inv-seal);
+  color: #fffaf2;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.envelope-open-cta:hover {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.06);
+}
+
+/* ==========================================================================
+   TEMPLATE 1: NHẬT BÌNH ĐỎ (IMPERIAL VIETNAMESE HERITAGE)
+   ========================================================================== */
+
+@keyframes lanternSway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.hero-layout-nhat-binh {
+  position: relative;
+  overflow: hidden;
+  padding: 36px 22px 34px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(226, 185, 114, 0.22), transparent 64%),
+    var(--inv-bg);
+}
+
+.nb-blossom-tl {
+  position: absolute;
+  top: -6px;
+  left: -12px;
+  width: 138px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nb-lantern-tr {
+  position: absolute;
+  top: -4px;
+  right: 10px;
+  width: 56px;
+  pointer-events: none;
+  z-index: 4;
+  transform-origin: top center;
+  animation: lanternSway 4.6s ease-in-out infinite;
+}
+
+.nb-cloud-bg {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  color: #d9aa5b;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nb-top-names {
+  position: relative;
+  z-index: 4;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--inv-accent);
+  margin: 12px 0 18px;
+}
+
+.nb-top-names span {
+  font-family: var(--font-script);
+  color: var(--inv-gold);
+  margin: 0 6px;
+  font-size: 1.15em;
+}
+
+.nb-stage-wrap {
+  position: relative;
+  z-index: 3;
+  max-width: 340px;
+  margin: 0 auto 14px;
+  padding-top: 12px;
+}
+
+.nb-giant-songhy {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: Georgia, serif;
+  font-size: 158px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(200, 35, 35, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  user-select: none;
+}
+
+.nb-nha-co-hy {
+  position: absolute;
+  left: -4px;
+  bottom: 24px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 7px;
+  border-radius: 6px;
+  background: var(--inv-accent);
+  color: #fcf5e6;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.18;
+  box-shadow: 0 8px 18px rgba(155, 22, 22, 0.28);
+  border: 1px solid rgba(250, 225, 165, 0.5);
+}
+
+.nb-fan-br {
+  position: absolute;
+  right: -12px;
+  bottom: 8px;
+  width: 96px;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(92, 24, 18, 0.22));
+}
+
+.nb-stage-wrap .hero-photo-shell {
+  position: relative;
+  z-index: 3;
+  max-width: 288px;
+}
+
+.nb-date-ribbon {
+  border-color: rgba(200, 35, 35, 0.32);
+}
+
+/* ==========================================================================
+   TEMPLATE 2: SONG HỶ ĐỎ (ROYAL CRIMSON ARCH)
+   ========================================================================== */
+
+.hero-layout-song-hy {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 24%, #9c1f24 0%, #681014 68%, #4d0a0d 100%);
+  padding: 36px 22px 36px;
+}
+
+.songhy-glow-emblem {
+  font-family: Georgia, serif;
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff6e4;
+  text-shadow: 0 0 26px rgba(255, 224, 155, 0.65);
+  margin-bottom: 10px;
+}
+
+.songhy-heading {
+  color: #fff7ea;
+}
+
+.songhy-heading .inv-amp {
+  color: #f0cb84;
+}
+
+.songhy-arch-outer {
+  position: relative;
+  max-width: 318px;
+  margin: 18px auto 20px;
+  padding: 8px;
+  border-radius: 178px 178px 14px 14px;
+  border: 1.5px solid rgba(255, 245, 225, 0.72);
+  box-shadow: 0 0 0 5px rgba(240, 203, 132, 0.14);
+}
+
+.songhy-arch-outer .hero-photo-shell {
+  margin-bottom: 0;
+}
+
+.songhy-date-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 203, 132, 0.48);
+  color: #fcebd0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+/* ==========================================================================
+   TEMPLATE 3: VƯỜN KÍNH XANH (FROSTED BOTANICAL GLASS ARCH)
+   ========================================================================== */
+
+.hero-layout-glass-garden {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 18px 34px;
+  background:
+    radial-gradient(circle at 18% 15%, rgba(114, 158, 128, 0.28), transparent 46%),
+    radial-gradient(circle at 86% 80%, rgba(180, 154, 104, 0.2), transparent 50%),
+    linear-gradient(180deg, #e2ece5 0%, #edf3ee 100%);
+}
+
+.glass-sprig-tl {
+  position: absolute;
+  top: 4px;
+  left: -10px;
+  width: 145px;
+  color: #2f5241;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-sprig-br {
+  position: absolute;
+  bottom: 4px;
+  right: -10px;
+  width: 145px;
+  color: #2f5241;
+  transform: rotate(180deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-pavilion-card {
+  position: relative;
+  z-index: 3;
+  padding: 28px 18px 24px;
+  border-radius: 190px 190px 24px 24px;
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 20px 50px rgba(34, 62, 48, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ==========================================================================
+   TEMPLATE 4: LỤA NẮNG TEM THƯ & POSTAGE STAMP FRAME
+   ========================================================================== */
+
+.hero-layout-postage {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 22px 34px;
+  background:
+    linear-gradient(135deg, rgba(226, 198, 152, 0.24) 0%, transparent 45%),
+    var(--inv-bg);
+}
+
+.silk-sunlight-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -32deg,
+    rgba(130, 92, 56, 0.04) 0 18px,
+    transparent 18px 54px
+  );
+}
+
+.postage-airmail-tag {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: var(--inv-accent);
+}
+
+.postage-script-heading {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: clamp(36px, 7.5vw, 48px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--inv-ink);
+}
+
+.postage-script-heading em {
+  color: var(--inv-accent);
+  font-style: normal;
+  margin: 0 4px;
+}
+
+.postage-sub-date {
+  position: relative;
+  z-index: 2;
+  margin: 6px 0 24px;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--inv-muted);
+}
+
+/* Sealed cover full lock inside embedded preview */
+.invitation-canvas.is-embedded-preview.is-sealed-mode {
+  height: 760px;
+  overflow: hidden;
+}
+
+.invitation-canvas.is-embedded-preview.is-sealed-mode .envelope-overlay {
+  position: absolute;
+  inset: 0;
+  min-height: 100%;
+}
+
+/* Frame 6: Postage Stamp Perforated Edge + Vintage Postmark */
+.frame-postage-stamp {
+  max-width: 288px;
+  padding: 13px;
+  background: #ffffff;
+  transform: rotate(-1.5deg);
+  filter: drop-shadow(0 14px 26px rgba(58, 38, 22, 0.16));
+  border: 3px dotted rgba(155, 91, 62, 0.42);
+  box-shadow: inset 0 0 0 6px #ffffff, inset 0 0 0 7px rgba(155, 91, 62, 0.22);
+  border-radius: 3px;
+  overflow: visible;
+}
+
+.frame-postage-stamp:hover {
+  transform: rotate(0deg) translateY(-3px);
+}
+
+.postmark-seal {
+  position: absolute;
+  top: -20px;
+  right: -16px;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 1.8px solid var(--inv-accent);
+  background: rgba(255, 252, 245, 0.94);
+  color: var(--inv-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(12deg);
+  z-index: 9;
+  box-shadow: 0 4px 12px rgba(58, 38, 22, 0.14), inset 0 0 0 3px transparent,
+    inset 0 0 0 4px rgba(155, 91, 62, 0.35);
+  pointer-events: none;
+}
+
+.postmark-seal span {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.postmark-seal strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+/* ==========================================================================
+   GEOMETRIC LATTICE CORNER BRACKETS (KHUNG GÓC TRIỆN)
+   ========================================================================== */
+
+.has-lattice {
+  position: relative;
+}
+
+.lattice-bracket {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--inv-accent);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.lattice-bracket::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--inv-gold);
+  border-style: solid;
+}
+
+.lattice-bracket.tl {
+  top: 7px;
+  left: 7px;
+  border-width: 1.8px 0 0 1.8px;
+}
+.lattice-bracket.tl::after {
+  top: 3px;
+  left: 3px;
+  border-width: 1.2px 0 0 1.2px;
+}
+
+.lattice-bracket.tr {
+  top: 7px;
+  right: 7px;
+  border-width: 1.8px 1.8px 0 0;
+}
+.lattice-bracket.tr::after {
+  top: 3px;
+  right: 3px;
+  border-width: 1.2px 1.2px 0 0;
+}
+
+.lattice-bracket.bl {
+  bottom: 7px;
+  left: 7px;
+  border-width: 0 0 1.8px 1.8px;
+}
+.lattice-bracket.bl::after {
+  bottom: 3px;
+  left: 3px;
+  border-width: 0 0 1.2px 1.2px;
+}
+
+.lattice-bracket.br {
+  bottom: 7px;
+  right: 7px;
+  border-width: 0 1.8px 1.8px 0;
+}
+.lattice-bracket.br::after {
+  bottom: 3px;
+  right: 3px;
+  border-width: 0 1.2px 1.2px 0;
+}
+
+/* ==========================================================================
+   3D COVERFLOW PERSPECTIVE CAROUSEL (ALBUM ẢNH)
+   ========================================================================== */
+
+.inv-coverflow-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.coverflow-stage {
+  position: relative;
+  width: 100%;
+  height: 332px;
+  perspective: 1050px;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coverflow-slide {
+  position: absolute;
+  margin: 0;
+  width: 224px;
+  height: 304px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--inv-surface);
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  cursor: pointer;
+}
+
+.coverflow-slide .photo-stage-box {
+  width: 100%;
+  height: 100%;
+}
+
+.coverflow-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coverflow-caption {
+  margin: 0;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--inv-muted);
+  max-width: 320px;
+}
+
+.coverflow-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.coverflow-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coverflow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: var(--inv-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.coverflow-dot.is-active {
+  width: 20px;
+  background: var(--inv-accent);
+}
+
+/* ==========================================================================
+   REAL MONTHLY WEDDING CALENDAR WITH HEART BADGE
+   ========================================================================== */
+
+.wedding-calendar-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 18px 18px;
+  border-radius: 18px;
+  background: var(--inv-surface);
+  border: 1px solid var(--inv-border);
+  margin-bottom: 16px;
+}
+
+.calendar-cloud-wm {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 260px;
+  color: var(--inv-gold);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wedding-cal-header {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 12px;
+}
+
+.wedding-cal-month {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--inv-accent);
+  letter-spacing: 0.04em;
+}
+
+.wedding-cal-weekdays,
+.wedding-cal-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.wedding-cal-weekdays {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--inv-border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--inv-muted);
+}
+
+.wedding-cal-cell {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  color: var(--inv-ink);
+}
+
+@keyframes heartBeatSoft {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.wedding-day-heart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--inv-accent);
+  animation: heartBeatSoft 2.2s ease-in-out infinite;
+}
+
+.wedding-day-heart strong {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fffaf3;
+  margin-top: -2px;
+}
+
+.wedding-cal-add-link {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--inv-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ==========================================================================
+   OVERLAPPING TILTED LÌ XÌ GIFT ENVELOPES (HỘP QUÀ MỪNG)
+   ========================================================================== */
+
+.lixi-stack-btn {
+  position: relative;
+  width: 230px;
+  height: 134px;
+  margin: 10px auto 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+}
+
+.lixi-envelope {
+  position: absolute;
+  top: 14px;
+  width: 96px;
+  height: 114px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+  transition: transform 0.25s ease;
+  overflow: hidden;
+}
+
+.lixi-envelope.back-left {
+  left: 12px;
+  background: linear-gradient(160deg, #d7352e 0%, #9b1a1c 100%);
+  color: #fce7bd;
+  border: 1px solid rgba(252, 231, 189, 0.45);
+  transform: rotate(-10deg);
+}
+
+.lixi-envelope.front-right {
+  right: 12px;
+  background: linear-gradient(160deg, #fcf4e3 0%, #efe1c4 100%);
+  color: #9e1f21;
+  border: 1px solid rgba(158, 31, 33, 0.3);
+  transform: rotate(9deg);
+}
+
+.lixi-stack-btn:hover .lixi-envelope.back-left {
+  transform: rotate(-14deg) translate(-4px, -4px);
+}
+
+.lixi-stack-btn:hover .lixi-envelope.front-right {
+  transform: rotate(13deg) translate(4px, -4px);
+}
+
+.lixi-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 30px;
+  background: rgba(0, 0, 0, 0.08);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.lixi-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(213, 164, 84, 0.24);
+  border: 1px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.lixi-envelope small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.88;
+}
+
+.lixi-sparkle {
+  position: absolute;
+  color: var(--inv-gold);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.lixi-sparkle.s1 {
+  top: 6px;
+  left: 8px;
+}
+
+.lixi-sparkle.s2 {
+  bottom: 14px;
+  right: 6px;
+}

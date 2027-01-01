@@ -36,7 +36,7 @@ interface EditorPanelProps {
 }
 
 const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'style', label: '8 Mẫu thiệp', icon: <Palette size={15} /> },
+  { id: 'style', label: '12 Mẫu thiệp', icon: <Palette size={15} /> },
   { id: 'effects', label: 'Hiệu ứng ảnh', icon: <Sparkles size={15} /> },
   { id: 'content', label: 'Hai họ & Lễ', icon: <BookOpen size={15} /> },
   { id: 'gallery', label: 'Ảnh & Kể', icon: <ImageIcon size={15} /> },
@@ -44,7 +44,14 @@ const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
   { id: 'gift', label: 'Mừng & RSVP', icon: <Gift size={15} /> },
 ];
 
-const THEME_CATEGORIES = ['Tất cả', 'Cổ điển', 'Tạp chí', 'Lãng mạn', 'Hiện đại'] as const;
+const THEME_CATEGORIES = [
+  'Tất cả',
+  'Truyền thống',
+  'Cổ điển',
+  'Lãng mạn',
+  'Tạp chí',
+  'Hiện đại',
+] as const;
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
   invitation,
@@ -128,13 +135,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </nav>
 
       <div className="editor-scroll-body">
-        {/* TAB 1: 8 SIGNATURE TEMPLATES */}
+        {/* TAB 1: 12 SIGNATURE TEMPLATES */}
         {activeTab === 'style' && (
           <div className="editor-section-stack">
             <div className="editor-group">
-              <h2 className="editor-group-title">8 Bộ Sưu Tập Thiệp Thiết Kế Riêng</h2>
+              <h2 className="editor-group-title">12 Mẫu Thiệp Cưới Thiết Kế Riêng</h2>
               <p className="editor-group-desc">
-                Mỗi mẫu sở hữu bố cục bìa, khung ảnh, hiệu ứng chuyển động và chất màu riêng biệt.
+                Từ cung đình Nhật Bình Đỏ, Song Hỷ, Vườn Kính đến Tem Thư Lụa Nắng &amp; Tạp Chí Vogue.
               </p>
 
               <div className="category-filter-row">
@@ -178,7 +185,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             </div>
 
             <div className="editor-group">
-              <h2 className="editor-group-title">Nghi thức &amp; Mở phong bì</h2>
+              <h2 className="editor-group-title">Nghi thức &amp; Bìa mở thiệp</h2>
               <label className="form-field">
                 <span>Tên nghi thức chính</span>
                 <select
@@ -196,6 +203,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 </select>
               </label>
 
+              <label className="form-field">
+                <span>Tên khách mời trên bìa (Thân mời)</span>
+                <input
+                  type="text"
+                  placeholder="VD: Gia đình Anh Tuấn & Chị Mai"
+                  value={invitation.guestSalutation || ''}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, guestSalutation: e.target.value }))
+                  }
+                />
+              </label>
+
               <label className="studio-switch">
                 <input
                   type="checkbox"
@@ -204,7 +223,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     onChange((prev) => ({ ...prev, envelopeEnabled: e.target.checked }))
                   }
                 />
-                <span>Hiệu ứng phong bì &amp; dấu sáp khi khách mở link thiệp</span>
+                <span>Hiệu ứng bìa mở thiệp &amp; dấu sáp khi khách bấm link</span>
               </label>
             </div>
 

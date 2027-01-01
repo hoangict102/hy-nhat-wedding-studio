@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
   Calendar,
   Check,
   Clock,
   Copy,
   Disc3,
   ExternalLink,
-  Gift,
   Heart,
   MapPin,
   MessageCircleHeart,
@@ -15,6 +15,7 @@ import {
   Play,
   Send,
   Sparkles,
+  Square,
   VolumeX,
   X,
 } from 'lucide-react';
@@ -24,6 +25,15 @@ import { WEDDING_THEMES } from '../data/themes';
 import type { GuestWish, WeddingInvitation } from '../types/invitation';
 import { formatVietnameseDate } from '../utils/imageUtils';
 import { buildVietQrPayload, generateQrDataUrl } from '../utils/qrUtils';
+import {
+  AuspiciousCloudSvg,
+  BlossomBranchSvg,
+  BotanicalSprigSvg,
+  FoldingFanSvg,
+  LatticeCorners,
+  RedLanternSvg,
+  WeddingMonthCalendar,
+} from './HeritageOrnaments';
 import { PhotoGallerySection } from './PhotoGallerySection';
 
 interface InvitationPreviewProps {
@@ -50,7 +60,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   onSubmitRsvp,
   envelopeTriggerKey = 0,
 }) => {
-  const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['lua-son'];
+  const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
   const dateInfo = useMemo(() => formatVietnameseDate(invitation.eventDate), [invitation.eventDate]);
 
   const photoFrame = invitation.photoFrame || theme.defaultFrame;
@@ -60,8 +70,24 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const atmosphere =
     invitation.atmosphere || (invitation.petalsEnabled ? theme.defaultAtmosphere : 'none');
 
+  // Support ?guest=Gia+đình+Anh+Tuấn query parameter on shared links
+  const guestLabel = useMemo(() => {
+    try {
+      const urlGuest = new URLSearchParams(window.location.search).get('guest');
+      if (urlGuest && urlGuest.trim()) return urlGuest.trim();
+    } catch {
+      // ignore
+    }
+    return invitation.guestSalutation?.trim() || 'Quý Khách & Gia Đình';
+  }, [invitation.guestSalutation]);
+
+  const isHeritageTheme =
+    theme.id === 'nhat-binh-do' || theme.id === 'song-hy-do' || theme.id === 'lua-son';
+
+  const canvasRootRef = useRef<HTMLDivElement | null>(null);
   const [isSealed, setIsSealed] = useState(startSealed && invitation.envelopeEnabled);
   const [isOpening, setIsOpening] = useState(false);
+  const [autoScrolling, setAutoScrolling] = useState(false);
 
   // Interactive 3D tilt state for tilt-float hero photo effect
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
@@ -80,7 +106,13 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const [copiedKey, setCopiedKey] = useState('');
 
   // Countdown
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, past: false });
+  const [countdown, setCountdown] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    past: false,
+  });
 
   // RSVP form
   const [rsvpName, setRsvpName] = useState('');
@@ -104,6 +136,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     if (envelopeTriggerKey > 0) {
       setIsSealed(true);
       setIsOpening(false);
+      setAutoScrolling(false);
       if (audioRef.current) {
         audioRef.current.pause();
         setIsPlayingMusic(false);
@@ -111,10 +144,52 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     }
   }, [envelopeTriggerKey]);
 
+  // Smooth auto-scroll feature (like thiepdep.online)
+  useEffect(() => {
+    if (!autoScrolling || isSealed) return;
+    let rafId = 0;
+    const scrollTarget: HTMLElement | Window = isPublicView
+      ? window
+      : (canvasRootRef.current?.closest('.preview-viewport-scroll') as HTMLElement | null) ||
+        window;
+
+    const step = () => {
+      if (scrollTarget === window) {
+        const maxY = document.documentElement.scrollHeight - window.innerHeight;
+        if (window.scrollY >= maxY - 2) {
+          setAutoScrolling(false);
+          return;
+        }
+        window.scrollBy(0, 0.75);
+      } else {
+        const el = scrollTarget as HTMLElement;
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+          setAutoScrolling(false);
+          return;
+        }
+        el.scrollTop += 0.75;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    const stopOnUserWheel = () => setAutoScrolling(false);
+    window.addEventListener('wheel', stopOnUserWheel, { passive: true });
+    window.addEventListener('touchstart', stopOnUserWheel, { passive: true });
+    rafId = requestAnimationFrame(step);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('wheel', stopOnUserWheel);
+      window.removeEventListener('touchstart', stopOnUserWheel);
+    };
+  }, [autoScrolling, isSealed, isPublicView]);
+
   // Countdown timer tick
   useEffect(() => {
     const updateCountdown = () => {
-      const target = new Date(`${invitation.eventDate || '2027-05-16'}T${invitation.ceremonyTime || '10:30'}:00`);
+      const target = new Date(
+        `${invitation.eventDate || '2027-05-16'}T${invitation.ceremonyTime || '10:30'}:00`
+      );
       const diff = target.getTime() - Date.now();
       if (Number.isNaN(diff) || diff <= 0) {
         setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, past: true });
@@ -136,6 +211,8 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     if (!showGiftModal) return;
     let active = true;
     const build = async () => {
+      const qrColor =
+        theme.id === 'trang-bac' || theme.id === 'song-hy-do' ? '#1E1A18' : theme.vars.accent;
       if (invitation.groomGift.enabled && invitation.groomGift.accountNumber) {
         const qr = await generateQrDataUrl(
           buildVietQrPayload(
@@ -143,7 +220,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             invitation.groomGift.accountNumber,
             invitation.groomGift.accountHolder
           ),
-          theme.vars.ink === '#F3ECE2' ? '#1E1A18' : theme.vars.accent
+          qrColor
         );
         if (active) setGroomQr(qr);
       }
@@ -154,7 +231,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             invitation.brideGift.accountNumber,
             invitation.brideGift.accountHolder
           ),
-          theme.vars.ink === '#F3ECE2' ? '#1E1A18' : theme.vars.accent
+          qrColor
         );
         if (active) setBrideQr(qr);
       }
@@ -163,7 +240,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     return () => {
       active = false;
     };
-  }, [showGiftModal, invitation.groomGift, invitation.brideGift, theme.vars.accent, theme.vars.ink]);
+  }, [showGiftModal, invitation.groomGift, invitation.brideGift, theme.id, theme.vars.accent]);
 
   const ensurePlayableUrl = async (): Promise<string> => {
     if (invitation.music.audioUrl) return invitation.music.audioUrl;
@@ -183,7 +260,10 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    if (invitation.music.audioUrl && el.src !== new URL(invitation.music.audioUrl, window.location.origin).href) {
+    if (
+      invitation.music.audioUrl &&
+      el.src !== new URL(invitation.music.audioUrl, window.location.origin).href
+    ) {
       const wasPlaying = !el.paused;
       el.src = invitation.music.audioUrl;
       el.loop = invitation.music.loop;
@@ -236,7 +316,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     window.setTimeout(() => {
       setIsSealed(false);
       setIsOpening(false);
-    }, 680);
+    }, 760);
   };
 
   const copyText = async (text: string, key: string) => {
@@ -344,6 +424,17 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       }
     >
       {photoFrame === 'polaroid' && <span className="hero-washi-tape" aria-hidden="true" />}
+
+      {photoFrame === 'postage-stamp' && (
+        <div className="postmark-seal" aria-hidden="true">
+          <span>HỶ NHẬT</span>
+          <strong>
+            {dateInfo.day}.{dateInfo.month}
+          </strong>
+          <span>{dateInfo.year}</span>
+        </div>
+      )}
+
       {photoFrame === 'oval' && (
         <svg className="cameo-floral-ring" viewBox="0 0 260 320" aria-hidden="true">
           <ellipse
@@ -360,6 +451,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           <circle cx="130" cy="314" r="3" fill="currentColor" />
         </svg>
       )}
+
       {theme.heroLayout === 'indochine-frame' && photoFrame !== 'full-bleed' && (
         <>
           <span className="indochine-corner tl" aria-hidden="true" />
@@ -393,7 +485,126 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   );
 
   const renderHeroHeader = () => {
-    // 1. VOGUE POSTER EDITORIAL COVER
+    // 1. NHẬT BÌNH ĐỎ — IMPERIAL HERITAGE (INSPIRED BY THIEPDEP.ONLINE)
+    if (theme.heroLayout === 'nhat-binh-imperial') {
+      return (
+        <header className="inv-hero hero-layout-nhat-binh">
+          <BlossomBranchSvg className="nb-blossom-tl" />
+          <RedLanternSvg className="nb-lantern-tr" />
+          <AuspiciousCloudSvg className="nb-cloud-bg" />
+
+          <div className="nb-top-names">
+            {invitation.groomShort.toUpperCase()} <span>&amp;</span>{' '}
+            {invitation.brideShort.toUpperCase()}
+          </div>
+
+          <div className="nb-stage-wrap">
+            <div className="nb-giant-songhy" aria-hidden="true">
+              囍
+            </div>
+            <div className="nb-nha-co-hy" aria-hidden="true">
+              <span>NHÀ</span>
+              <span>CÓ</span>
+              <span>HỶ</span>
+            </div>
+            <FoldingFanSvg className="nb-fan-br" />
+            {renderHeroPhotoElement()}
+          </div>
+
+          <div className="inv-date-ribbon nb-date-ribbon">
+            <span>{dateInfo.weekday}</span>
+            <span className="inv-ribbon-dot" />
+            <strong>
+              {dateInfo.day} . {dateInfo.month} . {dateInfo.year}
+            </strong>
+          </div>
+
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 2. SONG HỶ ĐỎ — ROYAL CRIMSON ARCH
+    if (theme.heroLayout === 'song-hy-crimson') {
+      return (
+        <header className="inv-hero hero-layout-song-hy">
+          <div className="songhy-glow-emblem" aria-hidden="true">
+            囍
+          </div>
+          <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
+          <h1 className="inv-couple-heading songhy-heading">
+            <span>{invitation.groomShort}</span>
+            <em className="inv-amp">&amp;</em>
+            <span>{invitation.brideShort}</span>
+          </h1>
+          <div className="songhy-arch-outer">{renderHeroPhotoElement()}</div>
+          <div className="songhy-date-bar">
+            <span>{dateInfo.weekday}</span>
+            <span>✦</span>
+            <strong>
+              {dateInfo.day} · {dateInfo.month} · {dateInfo.year}
+            </strong>
+          </div>
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 3. VƯỜN KÍNH XANH — FROSTED GLASS BOTANICAL ARCH
+    if (theme.heroLayout === 'glass-garden') {
+      return (
+        <header className="inv-hero hero-layout-glass-garden">
+          <BotanicalSprigSvg className="glass-sprig-tl" />
+          <BotanicalSprigSvg className="glass-sprig-br" />
+
+          <div className="glass-pavilion-card">
+            <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
+            <h1 className="inv-couple-heading">
+              <span>{invitation.groomShort}</span>
+              <em className="inv-amp">&amp;</em>
+              <span>{invitation.brideShort}</span>
+            </h1>
+            <div className="inv-date-ribbon">
+              <span>{dateInfo.weekday}</span>
+              <span className="inv-ribbon-dot" />
+              <strong>
+                {dateInfo.day} . {dateInfo.month} . {dateInfo.year}
+              </strong>
+            </div>
+            {renderHeroPhotoElement()}
+            {invitation.openingQuote && (
+              <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            )}
+          </div>
+        </header>
+      );
+    }
+
+    // 4. LỤA NẮNG TEM THƯ — POSTAGE STAMP & SILK SUNLIGHT
+    if (theme.heroLayout === 'postage-silk') {
+      return (
+        <header className="inv-hero hero-layout-postage">
+          <div className="silk-sunlight-shadow" aria-hidden="true" />
+          <p className="postage-airmail-tag mono">PAR AVION · SAVE THE DATE</p>
+          <h1 className="postage-script-heading">
+            {invitation.groomShort} <em>&amp;</em> {invitation.brideShort}
+          </h1>
+          <p className="postage-sub-date">
+            {dateInfo.fullText}
+          </p>
+          {renderHeroPhotoElement()}
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 5. VOGUE POSTER EDITORIAL COVER
     if (theme.heroLayout === 'vogue-poster') {
       return (
         <header className="inv-hero hero-layout-vogue">
@@ -418,7 +629,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       );
     }
 
-    // 2. MAGAZINE FULL-BLEED GARDEN COVER
+    // 6. MAGAZINE FULL-BLEED GARDEN COVER
     if (theme.heroLayout === 'magazine-cover' && photoFrame === 'full-bleed') {
       return (
         <header className="inv-hero hero-layout-magazine">
@@ -452,7 +663,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       );
     }
 
-    // 3. INDOCHINE HERITAGE FRAME
+    // 7. INDOCHINE HERITAGE FRAME
     if (theme.heroLayout === 'indochine-frame') {
       return (
         <header className="inv-hero hero-layout-indochine">
@@ -477,7 +688,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       );
     }
 
-    // 4. CINEMA NOCTURNE (EVENING GALA)
+    // 8. CINEMA NOCTURNE
     if (theme.heroLayout === 'cinema-nocturne') {
       return (
         <header className="inv-hero hero-layout-nocturne">
@@ -507,13 +718,15 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       );
     }
 
-    // 5. POLAROID SCRAPBOOK / FILM
+    // 9. POLAROID SCRAPBOOK
     if (theme.heroLayout === 'polaroid-scrapbook') {
       return (
         <header className="inv-hero hero-layout-scrapbook">
           <div className="film-top-tag mono">
             <span>KODAK PORTRA 400</span>
-            <span>EXP {dateInfo.day}/{dateInfo.month}</span>
+            <span>
+              EXP {dateInfo.day}/{dateInfo.month}
+            </span>
           </div>
           <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
           <h1 className="inv-couple-heading scrapbook-heading">
@@ -529,7 +742,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       );
     }
 
-    // 6. DEFAULT / ARCH CLASSIC / OVAL CAMEO / COASTAL WINDOW
+    // 10. DEFAULT / ARCH CLASSIC / OVAL CAMEO / COASTAL WINDOW
     return (
       <header className={`inv-hero hero-layout-${theme.heroLayout}`}>
         <div className="inv-monogram-badge">{initials}</div>
@@ -546,9 +759,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             {dateInfo.day} . {dateInfo.month} . {dateInfo.year}
           </strong>
         </div>
-
         {renderHeroPhotoElement()}
-
         {invitation.openingQuote && (
           <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
         )}
@@ -558,7 +769,10 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
   return (
     <div
-      className={`invitation-canvas theme-${theme.id} ${isPublicView ? 'is-public-page' : 'is-embedded-preview'}`}
+      ref={canvasRootRef}
+      className={`invitation-canvas theme-${theme.id} ${
+        isPublicView ? 'is-public-page' : 'is-embedded-preview'
+      } ${isSealed ? 'is-sealed-mode' : ''}`}
       style={themeStyle}
     >
       <audio
@@ -581,34 +795,78 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
                 animationDelay: `${(idx * 1.15).toFixed(2)}s`,
                 animationDuration: `${9.5 + (idx % 4) * 2.4}s`,
               }}
-            />
+            >
+              {atmosphere === 'song-hy' ? '囍' : ''}
+            </span>
           ))}
         </div>
       )}
 
-      {/* Wax-Seal Envelope Opening Overlay */}
+      {/* Enhanced Wax-Seal / Imperial Cover Overlay */}
       {isSealed && (
-        <div className={`envelope-overlay ${isOpening ? 'is-opening' : ''}`}>
+        <div
+          className={`envelope-overlay ${isHeritageTheme ? 'is-heritage-cover' : ''} ${
+            isOpening ? 'is-opening' : ''
+          }`}
+        >
+          {isHeritageTheme && (
+            <div className="cover-songhy-field" aria-hidden="true">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <span
+                  key={i}
+                  style={{
+                    left: `${(i * 19 + 7) % 92}%`,
+                    top: `${(i * 23 + 9) % 88}%`,
+                    fontSize: `${20 + (i % 3) * 14}px`,
+                    opacity: 0.08 + (i % 3) * 0.05,
+                  }}
+                >
+                  囍
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="envelope-card">
-            <div className="envelope-flap-top" />
+            {isHeritageTheme ? (
+              <>
+                <BlossomBranchSvg className="env-blossom-tl" />
+                <RedLanternSvg className="env-lantern-tr" />
+                <FoldingFanSvg className="env-fan-bl" />
+              </>
+            ) : (
+              <div className="envelope-flap-top" />
+            )}
+
             <div className="envelope-inner-border">
+              <div className="envelope-top-seal" aria-hidden="true">
+                {isHeritageTheme ? '囍' : initials}
+              </div>
+
               <p className="envelope-kicker">THIỆP MỜI {invitation.ceremonyType.toUpperCase()}</p>
               <h2 className="envelope-names">
                 {invitation.groomShort} <em>&amp;</em> {invitation.brideShort}
               </h2>
+              <div className="envelope-fleuron">
+                <span />
+                <i>❦</i>
+                <span />
+              </div>
               <p className="envelope-date-line">
-                {dateInfo.day} · {dateInfo.month} · {dateInfo.year}
+                {dateInfo.day} tháng {Number(dateInfo.month)}, {dateInfo.year}
               </p>
+
+              <p className="envelope-thanmoi">Thân Mời</p>
+              <div className="envelope-guest-pill">{guestLabel}</div>
 
               <button
                 type="button"
                 id="open-envelope-btn"
-                className="wax-seal-button"
+                className="envelope-open-cta"
                 onClick={() => void handleOpenEnvelope()}
                 aria-label="Mở phong bì thiệp cưới"
               >
-                <span className="wax-seal-ring">{initials}</span>
-                <span className="wax-seal-caption">Chạm dấu sáp để mở thiệp</span>
+                <span>Mở thiệp</span>
               </button>
 
               {invitation.music.enabled && (
@@ -622,32 +880,44 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </div>
       )}
 
-      {/* Floating Vinyl Music Player */}
-      {invitation.music.enabled && !isSealed && (
+      {/* Floating Vinyl Music Player + Smooth Auto-Scroll Control */}
+      {!isSealed && (
         <div className={`inv-music-pill ${isPlayingMusic ? 'is-playing' : ''}`}>
           <button
             type="button"
-            className="inv-music-toggle"
-            onClick={() => void toggleMusic()}
-            aria-label={isPlayingMusic ? 'Tạm dừng nhạc nền' : 'Phát nhạc nền'}
+            className={`inv-autoscroll-btn ${autoScrolling ? 'is-active' : ''}`}
+            onClick={() => setAutoScrolling((s) => !s)}
+            title={autoScrolling ? 'Tắt tự động cuộn' : 'Tự động cuộn mượt'}
+            aria-label={autoScrolling ? 'Tắt tự động cuộn' : 'Tự động cuộn mượt'}
           >
-            <span className={`vinyl-disc ${isPlayingMusic ? 'spin-slow' : ''}`}>
-              <Disc3 size={18} />
-            </span>
-            <span className="inv-music-info">
-              <strong>{invitation.music.title}</strong>
-              <small>
-                {audioLoading
-                  ? 'Đang tải giai điệu...'
-                  : isPlayingMusic
-                    ? 'Đang phát nhạc cưới'
-                    : 'Chạm để nghe nhạc'}
-              </small>
-            </span>
-            <span className="inv-music-action">
-              {isPlayingMusic ? <Pause size={14} /> : <Play size={14} />}
-            </span>
+            {autoScrolling ? <Square size={12} /> : <ArrowDown size={14} />}
           </button>
+
+          {invitation.music.enabled && (
+            <button
+              type="button"
+              className="inv-music-toggle"
+              onClick={() => void toggleMusic()}
+              aria-label={isPlayingMusic ? 'Tạm dừng nhạc nền' : 'Phát nhạc nền'}
+            >
+              <span className={`vinyl-disc ${isPlayingMusic ? 'spin-slow' : ''}`}>
+                <Disc3 size={18} />
+              </span>
+              <span className="inv-music-info">
+                <strong>{invitation.music.title}</strong>
+                <small>
+                  {audioLoading
+                    ? 'Đang tải giai điệu...'
+                    : isPlayingMusic
+                      ? 'Đang phát nhạc cưới'
+                      : 'Chạm để nghe nhạc'}
+                </small>
+              </span>
+              <span className="inv-music-action">
+                {isPlayingMusic ? <Pause size={14} /> : <Play size={14} />}
+              </span>
+            </button>
+          )}
         </div>
       )}
 
@@ -661,10 +931,11 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           <Heart size={14} />
           <span />
         </div>
-        <p className="inv-section-kicker">TRÂN TRỌNG KÍNH MỜI</p>
+        <p className="inv-section-kicker">THÔNG TIN LỄ CƯỚI</p>
         <h2 className="inv-section-title">Hai Họ Trăm Năm</h2>
 
-        <div className="inv-parents-grid">
+        <div className={`inv-parents-grid ${isHeritageTheme ? 'has-lattice' : ''}`}>
+          {isHeritageTheme && <LatticeCorners />}
           <div className="inv-parent-col">
             <span className="inv-family-label">NHÀ TRAI</span>
             <p className="inv-parent-names">{invitation.groomParents}</p>
@@ -683,12 +954,13 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         {invitation.coupleNote && <p className="inv-couple-note">{invitation.coupleNote}</p>}
       </section>
 
-      {/* 3. SCHEDULE, COUNTDOWN & VENUE */}
+      {/* 3. SCHEDULE, REAL MONTHLY CALENDAR, COUNTDOWN & VENUE */}
       <section className="inv-section inv-event-section">
         <p className="inv-section-kicker">THỜI GIAN &amp; ĐỊA ĐIỂM</p>
-        <h2 className="inv-section-title">Ngày Chung Đôi</h2>
+        <h2 className="inv-section-title">Thông Tin Tiệc Cưới</h2>
 
-        <div className="inv-date-card">
+        <div className={`inv-date-card ${isHeritageTheme ? 'has-lattice' : ''}`}>
+          {isHeritageTheme && <LatticeCorners />}
           <div className="inv-date-big">
             <span className="inv-date-weekday">{dateInfo.weekday}</span>
             <div className="inv-date-number">{dateInfo.day}</div>
@@ -732,6 +1004,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             </div>
           )}
         </div>
+
+        {/* Real Monthly Calendar with Heart Badge (inspired by thiepdep.online) */}
+        <WeddingMonthCalendar
+          eventDate={invitation.eventDate}
+          ceremonyTime={invitation.ceremonyTime}
+          title={`${invitation.ceremonyType} ${invitation.groomShort} & ${invitation.brideShort}`}
+          location={`${invitation.venueName}, ${invitation.venueAddress}`}
+        />
 
         <div className="inv-venue-card">
           <MapPin size={18} className="inv-venue-icon" />
@@ -789,7 +1069,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </section>
       )}
 
-      {/* 5. INTERACTIVE PHOTO GALLERY WITH 4 LAYOUT MODES & PHOTO EFFECTS */}
+      {/* 5. INTERACTIVE PHOTO GALLERY (5 MODES INCLUDING 3D COVERFLOW) */}
       <PhotoGallerySection
         photos={invitation.gallery}
         layout={galleryLayout}
@@ -798,20 +1078,44 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         onSelectPhoto={(p) => setLightboxPhoto(p)}
       />
 
-      {/* 6. WEDDING GIFT BOX */}
+      {/* 6. WEDDING GIFT BOX WITH OVERLAPPING TILTED LÌ XÌ ENVELOPES */}
       {invitation.giftEnabled && (invitation.groomGift.enabled || invitation.brideGift.enabled) && (
         <section className="inv-section inv-gift-section">
           <div className="inv-gift-box">
-            <Gift size={22} className="inv-gift-icon" />
-            <h2 className="inv-section-title">{invitation.giftTitle || 'Hộp Mừng Cưới'}</h2>
+            <h2 className="inv-section-title">{invitation.giftTitle || 'Hộp Quà Mừng'}</h2>
             <p>{invitation.giftNote}</p>
+
+            <button
+              type="button"
+              className="lixi-stack-btn"
+              onClick={() => setShowGiftModal(true)}
+              aria-label="Nhấn để mở Hộp Quà Mừng"
+            >
+              <span className="lixi-envelope back-left" aria-hidden="true">
+                <span className="lixi-flap" />
+                <span className="lixi-seal">囍</span>
+                <small>Nhà Trai</small>
+              </span>
+              <span className="lixi-envelope front-right" aria-hidden="true">
+                <span className="lixi-flap" />
+                <span className="lixi-seal">囍</span>
+                <small>Nhà Gái</small>
+              </span>
+              <span className="lixi-sparkle s1" aria-hidden="true">
+                ✦
+              </span>
+              <span className="lixi-sparkle s2" aria-hidden="true">
+                ✦
+              </span>
+            </button>
+
             <button
               type="button"
               className="inv-solid-btn"
               onClick={() => setShowGiftModal(true)}
             >
               <Sparkles size={15} />
-              <span>Mở thông tin mừng cưới</span>
+              <span>Nhấn để mở hộp quà mừng</span>
             </button>
           </div>
         </section>
@@ -964,11 +1268,11 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* FOOTER */}
       <footer className="inv-footer">
-        <div className="inv-monogram-badge small">{initials}</div>
+        <div className="inv-monogram-badge small">{isHeritageTheme ? '囍' : initials}</div>
         <p className="inv-footer-names">
           {invitation.groomShort} &amp; {invitation.brideShort}
         </p>
-        <p className="inv-footer-sub">Xin trân trọng cảm ơn và hẹn gặp lại trong ngày vui!</p>
+        <p className="inv-footer-sub">Sự hiện diện của Quý vị là niềm vinh hạnh của gia đình chúng tôi!</p>
       </footer>
 
       {/* LIGHTBOX */}
@@ -1001,7 +1305,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             >
               <X size={18} />
             </button>
-            <h3>{invitation.giftTitle || 'Hộp Mừng Cưới'}</h3>
+            <h3>{invitation.giftTitle || 'Hộp Quà Mừng'}</h3>
             <p className="inv-gift-modal-sub">{invitation.giftNote}</p>
 
             <div className="inv-gift-cards">
