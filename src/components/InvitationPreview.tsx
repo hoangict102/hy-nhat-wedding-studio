@@ -36,6 +36,8 @@ import {
   RedLanternSvg,
   WeddingMonthCalendar,
 } from './HeritageOrnaments';
+import { ClosingFinale } from './ClosingFinale';
+import { OpeningCeremony } from './OpeningCeremony';
 import { PhotoGallerySection } from './PhotoGallerySection';
 
 interface InvitationPreviewProps {
@@ -71,6 +73,8 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const photoEffect = invitation.photoEffect || theme.defaultPhotoEffect;
   const photoFilter = invitation.photoFilter || theme.defaultPhotoFilter;
   const galleryLayout = invitation.galleryLayout || theme.defaultGalleryLayout;
+  const openingAnimation = invitation.openingAnimation || theme.defaultOpening;
+  const closingEffect = invitation.closingEffect || theme.defaultClosing;
   const atmosphere =
     invitation.atmosphere || (invitation.petalsEnabled ? theme.defaultAtmosphere : 'none');
 
@@ -398,7 +402,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       setIsSealed(false);
       setIsOpening(false);
       setLocalReplayCount((c) => c + 1);
-    }, 760);
+    }, 1250);
   };
 
   const copyText = async (text: string, key: string) => {
@@ -466,6 +470,15 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     if (tilt.rx !== 0 || tilt.ry !== 0) setTilt({ rx: 0, ry: 0 });
   };
 
+  const handleScrollToTop = () => {
+    if (isPublicView) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      const vp = canvasRootRef.current?.closest('.preview-viewport-scroll');
+      if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const initials = `${(invitation.groomShort || 'Q').trim().charAt(0).toUpperCase()} & ${(invitation.brideShort || 'V').trim().charAt(0).toUpperCase()}`;
   const heroSrc = invitation.heroPhoto || `${import.meta.env.BASE_URL}images/hero-couple.jpg`;
   const animKey = `${theme.id}-${replayTriggerKey}-${localReplayCount}`;
@@ -484,6 +497,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     '--inv-env-flap': theme.vars.envelopeFlap,
     '--inv-env-text': theme.vars.envelopeText,
     '--inv-seal': theme.vars.sealBg,
+    '--font-display': theme.fonts.display,
+    '--font-script': theme.fonts.script,
+    '--font-ui': theme.fonts.body,
   } as React.CSSProperties;
 
   const renderHeroPhotoElement = () => (
@@ -506,6 +522,13 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         })
       }
     >
+      {photoFrame === 'scroll-banner' && (
+        <>
+          <span className="scroll-rod top-rod" aria-hidden="true" />
+          <span className="scroll-rod bottom-rod" aria-hidden="true" />
+        </>
+      )}
+
       {photoFrame === 'polaroid' && <span className="hero-washi-tape" aria-hidden="true" />}
 
       {photoFrame === 'postage-stamp' && (
@@ -535,14 +558,15 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </svg>
       )}
 
-      {theme.heroLayout === 'indochine-frame' && photoFrame !== 'full-bleed' && (
-        <>
-          <span className="indochine-corner tl" aria-hidden="true" />
-          <span className="indochine-corner tr" aria-hidden="true" />
-          <span className="indochine-corner bl" aria-hidden="true" />
-          <span className="indochine-corner br" aria-hidden="true" />
-        </>
-      )}
+      {(theme.heroLayout === 'indochine-frame' || photoFrame === 'artdeco-notched') &&
+        photoFrame !== 'full-bleed' && (
+          <>
+            <span className="indochine-corner tl" aria-hidden="true" />
+            <span className="indochine-corner tr" aria-hidden="true" />
+            <span className="indochine-corner bl" aria-hidden="true" />
+            <span className="indochine-corner br" aria-hidden="true" />
+          </>
+        )}
 
       <div className="hero-photo-inner photo-stage-box">
         <img
@@ -550,6 +574,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           alt={`${invitation.groomName} và ${invitation.brideName}`}
           className={`hero-photo-img flt-${photoFilter}`}
         />
+        {photoFrame === 'greenhouse-dome' && (
+          <span className="greenhouse-mullions" aria-hidden="true" />
+        )}
         <span className="photo-fx-sheen" aria-hidden="true" />
         {photoEffect === 'polaroid-sway' && <span className="film-grain-overlay" aria-hidden="true" />}
       </div>
@@ -875,6 +902,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       ref={canvasRootRef}
       data-text-anim={theme.textAnim}
       data-scroll-anim={theme.scrollAnim}
+      data-card-style={theme.cardStyle}
       className={`invitation-canvas theme-${theme.id} ${
         isPublicView ? 'is-public-page' : 'is-embedded-preview'
       } ${isSealed ? 'is-sealed-mode' : ''}`}
@@ -897,8 +925,8 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
               className="petal-dot"
               style={{
                 left: `${6 + ((idx * 13.7) % 88)}%`,
-                animationDelay: `${(idx * 1.15).toFixed(2)}s`,
-                animationDuration: `${9.5 + (idx % 4) * 2.4}s`,
+                animationDelay: `${(idx * 1.4).toFixed(2)}s`,
+                animationDuration: `${13.5 + (idx % 4) * 3.0}s`,
               }}
             >
               {atmosphere === 'song-hy' ? '囍' : ''}
@@ -907,82 +935,22 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </div>
       )}
 
-      {/* Enhanced Wax-Seal / Imperial Cover Overlay */}
+      {/* 6 Luxury Opening Ceremonies */}
       {isSealed && (
-        <div
-          className={`envelope-overlay ${isHeritageTheme ? 'is-heritage-cover' : ''} ${
-            isOpening ? 'is-opening' : ''
-          }`}
-        >
-          {isHeritageTheme && (
-            <div className="cover-songhy-field" aria-hidden="true">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <span
-                  key={i}
-                  style={{
-                    left: `${(i * 19 + 7) % 92}%`,
-                    top: `${(i * 23 + 9) % 88}%`,
-                    fontSize: `${20 + (i % 3) * 14}px`,
-                    opacity: 0.08 + (i % 3) * 0.05,
-                  }}
-                >
-                  囍
-                </span>
-              ))}
-            </div>
-          )}
-
-          <div className="envelope-card">
-            {isHeritageTheme ? (
-              <>
-                <BlossomBranchSvg className="env-blossom-tl" />
-                <RedLanternSvg className="env-lantern-tr" />
-                <FoldingFanSvg className="env-fan-bl" />
-              </>
-            ) : (
-              <div className="envelope-flap-top" />
-            )}
-
-            <div className="envelope-inner-border">
-              <div className="envelope-top-seal" aria-hidden="true">
-                {isHeritageTheme ? '囍' : initials}
-              </div>
-
-              <p className="envelope-kicker">THIỆP MỜI {invitation.ceremonyType.toUpperCase()}</p>
-              <h2 className="envelope-names">
-                {invitation.groomShort} <em>&amp;</em> {invitation.brideShort}
-              </h2>
-              <div className="envelope-fleuron">
-                <span />
-                <i>❦</i>
-                <span />
-              </div>
-              <p className="envelope-date-line">
-                {dateInfo.day} tháng {Number(dateInfo.month)}, {dateInfo.year}
-              </p>
-
-              <p className="envelope-thanmoi">Thân Mời</p>
-              <div className="envelope-guest-pill">{guestLabel}</div>
-
-              <button
-                type="button"
-                id="open-envelope-btn"
-                className="envelope-open-cta"
-                onClick={() => void handleOpenEnvelope()}
-                aria-label="Mở phong bì thiệp cưới"
-              >
-                <span>Mở thiệp</span>
-              </button>
-
-              {invitation.music.enabled && (
-                <p className="envelope-music-hint">
-                  <Music size={13} />
-                  <span>Kèm bản nhạc: {invitation.music.title}</span>
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+        <OpeningCeremony
+          styleType={openingAnimation}
+          isHeritageTheme={isHeritageTheme}
+          isOpening={isOpening}
+          ceremonyType={invitation.ceremonyType}
+          groomShort={invitation.groomShort}
+          brideShort={invitation.brideShort}
+          initials={initials}
+          dateText={`${dateInfo.day} tháng ${Number(dateInfo.month)}, ${dateInfo.year}`}
+          guestLabel={guestLabel}
+          musicEnabled={invitation.music.enabled}
+          musicTitle={invitation.music.title}
+          onOpen={() => void handleOpenEnvelope()}
+        />
       )}
 
       {/* Floating Vinyl Music Player + Smooth Auto-Scroll Control */}
@@ -1406,14 +1374,16 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </section>
       )}
 
-      {/* FOOTER */}
-      <footer className="inv-footer" data-scroll-reveal>
-        <div className="inv-monogram-badge small">{isHeritageTheme ? '囍' : initials}</div>
-        <p className="inv-footer-names">
-          {invitation.groomShort} &amp; {invitation.brideShort}
-        </p>
-        <p className="inv-footer-sub">Sự hiện diện của Quý vị là niềm vinh hạnh của gia đình chúng tôi!</p>
-      </footer>
+      {/* CELEBRATORY CLOSING FINALE */}
+      <ClosingFinale
+        effect={closingEffect}
+        isHeritageTheme={isHeritageTheme}
+        initials={initials}
+        groomShort={invitation.groomShort}
+        brideShort={invitation.brideShort}
+        dateDisplay={`${dateInfo.day} · ${dateInfo.month} · ${dateInfo.year}`}
+        onScrollTop={handleScrollToTop}
+      />
 
       {/* LIGHTBOX (PORTAL TO BODY — NEVER CLIPPED OR TRAPPED) */}
       {lightboxPhoto &&

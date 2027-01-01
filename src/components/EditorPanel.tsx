@@ -15,7 +15,9 @@ import {
 import { formatFileSize, formatTime } from '../audio/audioEngine';
 import {
   ATMOSPHERE_STYLES,
+  CLOSING_EFFECTS,
   GALLERY_LAYOUTS,
+  OPENING_ANIMATIONS,
   PHOTO_EFFECTS,
   PHOTO_FILTERS,
   PHOTO_FRAMES,
@@ -44,7 +46,7 @@ interface EditorPanelProps {
 
 const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
   { id: 'style', label: '12 Mẫu thiệp', icon: <Palette size={15} /> },
-  { id: 'effects', label: 'Hiệu ứng ảnh', icon: <Sparkles size={15} /> },
+  { id: 'effects', label: 'Hiệu ứng & Khung', icon: <Sparkles size={15} /> },
   { id: 'content', label: 'Hai họ & Lễ', icon: <BookOpen size={15} /> },
   { id: 'gallery', label: 'Ảnh & Kể', icon: <ImageIcon size={15} /> },
   { id: 'music', label: 'Nhạc cưới', icon: <Music size={15} /> },
@@ -84,6 +86,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       photoFilter: spec.defaultPhotoFilter,
       galleryLayout: spec.defaultGalleryLayout,
       atmosphere: spec.defaultAtmosphere,
+      openingAnimation: spec.defaultOpening,
+      closingEffect: spec.defaultClosing,
       petalsEnabled: spec.defaultAtmosphere !== 'none',
     }));
   };
@@ -187,6 +191,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       </div>
                       <strong>{t.name}</strong>
                       <small>{t.subtitle}</small>
+                      <span className="theme-font-chip">Aa · {t.fontLabel}</span>
                       <span className="theme-motion-chip">✦ {t.motionSummary}</span>
                     </button>
                   );
@@ -255,16 +260,71 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
 
-        {/* TAB 2: PHOTO EFFECTS, FRAMES, FILTERS & GALLERY MODES */}
+        {/* TAB 2: OPENING, CLOSING, 12 PHOTO FRAMES, MOTION EFFECTS, FILTERS & GALLERY MODES */}
         {activeTab === 'effects' && (
           <div className="editor-section-stack">
             <div className="editor-group">
-              <h2 className="editor-group-title">Khung ảnh bìa chính</h2>
+              <h2 className="editor-group-title">Hiệu ứng mở thiệp (6 kiểu)</h2>
+              <div className="choice-card-grid">
+                {OPENING_ANIMATIONS.map((item) => {
+                  const activeOpening =
+                    invitation.openingAnimation ||
+                    WEDDING_THEMES[invitation.themeId]?.defaultOpening ||
+                    'petal-burst';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      id={`opening-${item.id}`}
+                      className={`choice-card ${activeOpening === item.id ? 'is-active' : ''}`}
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          envelopeEnabled: true,
+                          openingAnimation: item.id,
+                        }))
+                      }
+                    >
+                      <strong>{item.label}</strong>
+                      <small>{item.desc}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Hiệu ứng kết thúc thiệp (4 kiểu)</h2>
+              <div className="choice-card-grid">
+                {CLOSING_EFFECTS.map((item) => {
+                  const activeClosing =
+                    invitation.closingEffect ||
+                    WEDDING_THEMES[invitation.themeId]?.defaultClosing ||
+                    'golden-sparks';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      id={`closing-${item.id}`}
+                      className={`choice-card ${activeClosing === item.id ? 'is-active' : ''}`}
+                      onClick={() => onChange((prev) => ({ ...prev, closingEffect: item.id }))}
+                    >
+                      <strong>{item.label}</strong>
+                      <small>{item.desc}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">12 Khung ảnh bìa độc bản</h2>
               <div className="choice-card-grid">
                 {PHOTO_FRAMES.map((item) => (
                   <button
                     key={item.id}
                     type="button"
+                    id={`frame-${item.id}`}
                     className={`choice-card ${invitation.photoFrame === item.id ? 'is-active' : ''}`}
                     onClick={() => onChange((prev) => ({ ...prev, photoFrame: item.id }))}
                   >

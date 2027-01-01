@@ -26,13 +26,38 @@ export type HeroLayoutStyle =
   | 'polaroid-scrapbook'
   | 'coastal-window';
 
+/**
+ * 12 completely distinct hero photo frames (1 unique signature frame per template!)
+ */
 export type PhotoFrameStyle =
+  | 'scroll-banner'
+  | 'octagon-palace'
+  | 'greenhouse-dome'
+  | 'postage-stamp'
   | 'arch'
+  | 'artdeco-notched'
+  | 'full-bleed'
+  | 'diamond-gala'
   | 'oval'
   | 'editorial-rect'
   | 'polaroid'
-  | 'postage-stamp'
-  | 'full-bleed';
+  | 'organic-blob';
+
+/**
+ * 6 luxury opening ceremony animations
+ */
+export type OpeningAnimationStyle =
+  | 'split-doors'
+  | 'wax-envelope'
+  | 'curtain-velvet'
+  | 'petal-burst'
+  | 'iris-bloom'
+  | 'book-flip';
+
+/**
+ * 4 closing finale celebration animations
+ */
+export type ClosingEffectStyle = 'golden-sparks' | 'sakura-shower' | 'crimson-hearts' | 'starlight-glow';
 
 export type PhotoEffectStyle =
   | 'ken-burns'
@@ -42,9 +67,6 @@ export type PhotoEffectStyle =
   | 'polaroid-sway'
   | 'bloom-reveal';
 
-/**
- * Per-photo individual animation style chosen when uploading/adding images
- */
 export type PhotoItemAnimation =
   | 'inherit'
   | 'ken-burns'
@@ -56,9 +78,6 @@ export type PhotoItemAnimation =
   | 'shimmer-glow'
   | 'bloom-reveal';
 
-/**
- * 12 unique text entrance animations (1-to-1 per wedding template, zero duplication)
- */
 export type TextAnimationStyle =
   | 'imperial-scroll'
   | 'royal-gold-gleam'
@@ -73,9 +92,6 @@ export type TextAnimationStyle =
   | 'analog-flicker-text'
   | 'tide-glide-text';
 
-/**
- * 12 unique scroll-triggered section reveal choreographies (1-to-1 per template)
- */
 export type ScrollRevealStyle =
   | 'scroll-unroll'
   | 'imperial-scale-rise'
@@ -181,6 +197,8 @@ export interface WeddingInvitation {
   photoFilter: PhotoFilterStyle;
   galleryLayout: GalleryLayoutStyle;
   atmosphere: AtmosphereStyle;
+  openingAnimation?: OpeningAnimationStyle;
+  closingEffect?: ClosingEffectStyle;
   guestSalutation?: string;
   envelopeEnabled: boolean;
   petalsEnabled: boolean;
