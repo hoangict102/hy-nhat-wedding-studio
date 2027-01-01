@@ -477,7 +477,8 @@ export const App: React.FC = () => {
             onClick={() => setWorkspaceMode('studio')}
           >
             <Palette size={15} />
-            <span>Thiết kế thiệp</span>
+            <span className="hide-sm">Thiết kế thiệp</span>
+            <span className="show-sm">Thiệp</span>
           </button>
           <button
             type="button"
@@ -486,7 +487,8 @@ export const App: React.FC = () => {
             onClick={() => setWorkspaceMode('audio')}
           >
             <Scissors size={15} />
-            <span>Phòng Cắt Nhạc</span>
+            <span className="hide-sm">Phòng Cắt Nhạc</span>
+            <span className="show-sm">Nhạc</span>
             {invitation.music.enabled && (
               <span className="mode-audio-dot" title="Đã bật nhạc cưới" />
             )}
@@ -502,6 +504,7 @@ export const App: React.FC = () => {
               void fetchSavedList();
               setShowSavedModal(true);
             }}
+            title="Thiệp đã lưu"
           >
             <FolderOpen size={15} />
             <span className="hide-sm">Thiệp đã lưu</span>
@@ -515,7 +518,8 @@ export const App: React.FC = () => {
             disabled={isSaving}
           >
             {isSaving ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
-            <span>{isSaving ? 'Đang tạo link...' : 'Lưu & Xuất bản'}</span>
+            <span className="hide-sm">{isSaving ? 'Đang tạo link...' : 'Lưu & Xuất bản'}</span>
+            <span className="show-sm">{isSaving ? 'Đang tạo...' : 'Xuất bản'}</span>
           </button>
         </div>
       </header>
@@ -549,6 +553,12 @@ export const App: React.FC = () => {
             onTabChange={setEditorTab}
             onChange={setInvitation}
             onOpenAudioStudio={() => setWorkspaceMode('audio')}
+            onTestOpenCeremony={() => setEnvelopeTriggerKey((k) => k + 1)}
+            onReplayAnimations={() => {
+              const vp = document.querySelector('.preview-viewport-scroll');
+              if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+              setReplayTriggerKey((k) => k + 1);
+            }}
           />
 
           <section className="preview-stage" aria-label="Xem trước thiệp cưới trực tiếp">
@@ -673,8 +683,11 @@ export const App: React.FC = () => {
       {sharePath && (
         <ShareModal
           sharePath={sharePath}
-          coupleLabel={`${invitation.groomShort} & ${invitation.brideShort}`}
+          invitation={invitation}
           hadLocalMedia={shareHadLocalMedia}
+          onUpdateGuestNames={(names) =>
+            setInvitation((prev) => ({ ...prev, guestNames: names }))
+          }
           onClose={() => setSharePath(null)}
           onOpenPublic={(path) => {
             setSharePath(null);

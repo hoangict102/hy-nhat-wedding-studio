@@ -1,12 +1,17 @@
 import React, { useRef, useState } from 'react';
 import {
   BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   Gift,
   Image as ImageIcon,
   Layers,
+  MailOpen,
   Music,
   Palette,
   Plus,
+  RotateCcw,
   Scissors,
   Sparkles,
   Trash2,
@@ -14,9 +19,11 @@ import {
 } from 'lucide-react';
 import { formatFileSize, formatTime } from '../audio/audioEngine';
 import {
+  ANIMATION_TIMING_PRESETS,
   ATMOSPHERE_STYLES,
   CLOSING_EFFECTS,
   GALLERY_LAYOUTS,
+  normalizeAnimationTiming,
   OPENING_ANIMATIONS,
   PHOTO_EFFECTS,
   PHOTO_FILTERS,
@@ -26,6 +33,7 @@ import {
   WEDDING_THEMES,
 } from '../data/themes';
 import type {
+  AnimationTiming,
   GalleryPhoto,
   PhotoEffectStyle,
   PhotoItemAnimation,
@@ -42,10 +50,12 @@ interface EditorPanelProps {
   onTabChange: (tab: EditorTab) => void;
   onChange: (updater: (prev: WeddingInvitation) => WeddingInvitation) => void;
   onOpenAudioStudio: () => void;
+  onTestOpenCeremony?: () => void;
+  onReplayAnimations?: () => void;
 }
 
 const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'style', label: '22 Mẫu cưới', icon: <Palette size={15} /> },
+  { id: 'style', label: 'Mẫu cưới', icon: <Palette size={15} /> },
   { id: 'effects', label: 'Hiệu ứng', icon: <Sparkles size={15} /> },
   { id: 'content', label: 'Hai họ & Lễ', icon: <BookOpen size={15} /> },
   { id: 'gallery', label: 'Ảnh & Kể', icon: <ImageIcon size={15} /> },
@@ -68,14 +78,32 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onTabChange,
   onChange,
   onOpenAudioStudio,
+  onTestOpenCeremony,
+  onReplayAnimations,
 }) => {
   const heroUploadRef = useRef<HTMLInputElement | null>(null);
   const galleryUploadRef = useRef<HTMLInputElement | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [themeCat, setThemeCat] = useState<(typeof THEME_CATEGORIES)[number]>('Tất cả');
-  const [effectsSubTab, setEffectsSubTab] = useState<'ceremony' | 'frame' | 'album'>('frame');
+  const [effectsSubTab, setEffectsSubTab] = useState<'frame' | 'ceremony' | 'timing' | 'album'>(
+    'frame'
+  );
   const [contentSection, setContentSection] = useState<'couple' | 'event'>('couple');
   const [newPhotoAnim, setNewPhotoAnim] = useState<PhotoItemAnimation>('zoom-fade');
+
+  const activeThemeSpec = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
+  const timing = normalizeAnimationTiming(invitation.animationTiming);
+
+  const updateTiming = (patch: Partial<AnimationTiming>) => {
+    onChange((prev) => ({
+      ...prev,
+      animationTiming: {
+        ...normalizeAnimationTiming(prev.animationTiming),
+        ...patch,
+      },
+    }));
+  };
 
   const handleSelectTheme = (tid: ThemeId) => {
     const spec = WEDDING_THEMES[tid];
@@ -91,6 +119,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       closingEffect: spec.defaultClosing,
       petalsEnabled: spec.defaultAtmosphere !== 'none',
     }));
+    setTemplatePickerOpen(false);
   };
 
   const handleHeroUpload = async (file: File | undefined) => {
@@ -149,54 +178,78 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </nav>
 
       <div className="editor-scroll-body">
-        {/* TAB 1: 22 COMPACT WEDDING TEMPLATES */}
+        {/* TAB 1: COLLAPSIBLE 22-TEMPLATE DROPDOWN + QUICK COVER SETTINGS */}
         {activeTab === 'style' && (
           <div className="editor-section-stack compact-stack">
-            <div className="editor-group">
-              <div className="editor-group-head">
-                <h2 className="editor-group-title">22 Mẫu Thiệp Cưới ({visibleThemes.length})</h2>
-              </div>
+            <div className="editor-group template-dropdown-group">
+              <button
+                type="button"
+                id="template-dropdown-trigger"
+                className={`template-dropdown-trigger ${templatePickerOpen ? 'is-open' : ''}`}
+                aria-expanded={templatePickerOpen}
+                onClick={() => setTemplatePickerOpen((v) => !v)}
+              >
+                <div className="template-trigger-left">
+                  <div className="theme-swatches">
+                    {activeThemeSpec.swatches.map((hex, i) => (
+                      <span key={i} style={{ backgroundColor: hex }} />
+                    ))}
+                  </div>
+                  <div className="template-trigger-meta">
+                    <small>Mẫu đang chọn • {activeThemeSpec.category}</small>
+                    <strong>{activeThemeSpec.name}</strong>
+                  </div>
+                </div>
+                <span className="template-trigger-cta">
+                  <span>{templatePickerOpen ? 'Thu gọn' : 'Đổi mẫu (22)'}</span>
+                  {templatePickerOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </span>
+              </button>
 
-              <div className="category-filter-row">
-                {THEME_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
-                    onClick={() => setThemeCat(cat)}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
+              {templatePickerOpen && (
+                <div className="template-dropdown-drawer" id="template-dropdown-drawer">
+                  <div className="category-filter-row">
+                    {THEME_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
+                        onClick={() => setThemeCat(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
 
-              <div className="theme-picker-grid is-compact">
-                {visibleThemes.map((tid) => {
-                  const t = WEDDING_THEMES[tid];
-                  return (
-                    <button
-                      key={tid}
-                      type="button"
-                      id={`theme-card-${tid}`}
-                      className={`theme-card is-compact-card ${
-                        invitation.themeId === tid ? 'is-active' : ''
-                      }`}
-                      onClick={() => handleSelectTheme(tid)}
-                    >
-                      <div className="theme-card-top">
-                        <div className="theme-swatches">
-                          {t.swatches.map((hex, i) => (
-                            <span key={i} style={{ backgroundColor: hex }} />
-                          ))}
-                        </div>
-                        <span className="theme-cat-tag">{t.category}</span>
-                      </div>
-                      <strong>{t.name}</strong>
-                      <small>{t.subtitle}</small>
-                    </button>
-                  );
-                })}
-              </div>
+                  <div className="theme-picker-grid is-compact">
+                    {visibleThemes.map((tid) => {
+                      const t = WEDDING_THEMES[tid];
+                      return (
+                        <button
+                          key={tid}
+                          type="button"
+                          id={`theme-card-${tid}`}
+                          className={`theme-card is-compact-card ${
+                            invitation.themeId === tid ? 'is-active' : ''
+                          }`}
+                          onClick={() => handleSelectTheme(tid)}
+                        >
+                          <div className="theme-card-top">
+                            <div className="theme-swatches">
+                              {t.swatches.map((hex, i) => (
+                                <span key={i} style={{ backgroundColor: hex }} />
+                              ))}
+                            </div>
+                            <span className="theme-cat-tag">{t.category}</span>
+                          </div>
+                          <strong>{t.name}</strong>
+                          <small>{t.subtitle}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="editor-group">
@@ -257,16 +310,16 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
 
-        {/* TAB 2: COMPACT 3-PART EFFECTS & LUXURY FRAMES */}
+        {/* TAB 2: COMPACT 4-PART EFFECTS, LUXURY FRAMES & ANIMATION TIMING */}
         {activeTab === 'effects' && (
           <div className="editor-section-stack compact-stack">
-            <div className="segmented-inline segmented-3">
+            <div className="segmented-inline segmented-4">
               <button
                 type="button"
                 className={effectsSubTab === 'frame' ? 'is-active' : ''}
                 onClick={() => setEffectsSubTab('frame')}
               >
-                Khung &amp; Ảnh
+                Khung ảnh
               </button>
               <button
                 type="button"
@@ -277,10 +330,19 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </button>
               <button
                 type="button"
+                id="effects-timing-tab-btn"
+                className={effectsSubTab === 'timing' ? 'is-active' : ''}
+                onClick={() => setEffectsSubTab('timing')}
+              >
+                <Clock size={12} style={{ marginRight: 3, verticalAlign: '-1px' }} />
+                Thời gian
+              </button>
+              <button
+                type="button"
                 className={effectsSubTab === 'album' ? 'is-active' : ''}
                 onClick={() => setEffectsSubTab('album')}
               >
-                Album &amp; Nền
+                Album
               </button>
             </div>
 
@@ -404,6 +466,147 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
               </>
+            )}
+
+            {effectsSubTab === 'timing' && (
+              <div className="editor-group">
+                <div className="editor-group-head">
+                  <h2 className="editor-group-title">Cài đặt thời gian Animation</h2>
+                  <Clock size={15} style={{ color: 'var(--crimson)' }} />
+                </div>
+
+                <div className="timing-preset-row">
+                  {ANIMATION_TIMING_PRESETS.map((preset) => {
+                    const isMatch =
+                      Math.abs(timing.openingSec - preset.timing.openingSec) < 0.05 &&
+                      Math.abs(timing.revealSec - preset.timing.revealSec) < 0.05;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        id={`timing-preset-${preset.id}`}
+                        className={`timing-preset-btn ${isMatch ? 'is-active' : ''}`}
+                        onClick={() => updateTiming(preset.timing)}
+                      >
+                        <strong>{preset.label}</strong>
+                        <small>{preset.desc}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="timing-sliders-stack">
+                  <label className="timing-slider-field">
+                    <div className="timing-slider-head">
+                      <span>Thời gian mở thiệp</span>
+                      <strong className="mono">{timing.openingSec.toFixed(1)}s</strong>
+                    </div>
+                    <input
+                      type="range"
+                      id="slider-opening-sec"
+                      min={0.8}
+                      max={4.5}
+                      step={0.1}
+                      value={timing.openingSec}
+                      onChange={(e) => updateTiming({ openingSec: Number(e.target.value) })}
+                    />
+                  </label>
+
+                  <label className="timing-slider-field">
+                    <div className="timing-slider-head">
+                      <span>Thời gian hiện chữ &amp; cuộn mục</span>
+                      <strong className="mono">{timing.revealSec.toFixed(1)}s</strong>
+                    </div>
+                    <input
+                      type="range"
+                      id="slider-reveal-sec"
+                      min={0.5}
+                      max={3.5}
+                      step={0.1}
+                      value={timing.revealSec}
+                      onChange={(e) => updateTiming({ revealSec: Number(e.target.value) })}
+                    />
+                  </label>
+
+                  <label className="timing-slider-field">
+                    <div className="timing-slider-head">
+                      <span>Chu kỳ chuyển động ảnh</span>
+                      <strong className="mono">{Math.round(timing.photoSec)}s</strong>
+                    </div>
+                    <input
+                      type="range"
+                      id="slider-photo-sec"
+                      min={6}
+                      max={30}
+                      step={1}
+                      value={timing.photoSec}
+                      onChange={(e) => updateTiming({ photoSec: Number(e.target.value) })}
+                    />
+                  </label>
+
+                  <label className="timing-slider-field">
+                    <div className="timing-slider-head">
+                      <span>Độ trễ trước khi tự động cuộn</span>
+                      <strong className="mono">{timing.autoScrollDelaySec.toFixed(1)}s</strong>
+                    </div>
+                    <input
+                      type="range"
+                      id="slider-scroll-delay-sec"
+                      min={0.5}
+                      max={6.0}
+                      step={0.5}
+                      value={timing.autoScrollDelaySec}
+                      onChange={(e) => updateTiming({ autoScrollDelaySec: Number(e.target.value) })}
+                    />
+                  </label>
+
+                  <label className="timing-slider-field">
+                    <div className="timing-slider-head">
+                      <span>Tốc độ tự động cuộn</span>
+                      <strong className="mono">
+                        {timing.autoScrollSpeed <= 0.5
+                          ? 'Chậm dịu'
+                          : timing.autoScrollSpeed >= 1.05
+                            ? 'Nhanh'
+                            : 'Vừa êm'}{' '}
+                        ({timing.autoScrollSpeed.toFixed(2)}x)
+                      </strong>
+                    </div>
+                    <input
+                      type="range"
+                      id="slider-scroll-speed"
+                      min={0.25}
+                      max={1.8}
+                      step={0.05}
+                      value={timing.autoScrollSpeed}
+                      onChange={(e) => updateTiming({ autoScrollSpeed: Number(e.target.value) })}
+                    />
+                  </label>
+                </div>
+
+                <div className="timing-test-actions">
+                  {onTestOpenCeremony && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={onTestOpenCeremony}
+                    >
+                      <MailOpen size={14} />
+                      <span>Thử mở thiệp</span>
+                    </button>
+                  )}
+                  {onReplayAnimations && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={onReplayAnimations}
+                    >
+                      <RotateCcw size={14} />
+                      <span>Phát lại hiệu ứng</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
 
             {effectsSubTab === 'album' && (
@@ -757,6 +960,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </label>
                 </div>
               </div>
+              <label className="form-field">
+                <span>Hoặc dán link ảnh trực tuyến (https://... để hiện trên mọi máy khi chia sẻ)</span>
+                <input
+                  type="url"
+                  placeholder="https://i.ibb.co/... hoặc link Cloudinary/Google Photos"
+                  value={invitation.heroPhoto.startsWith('http') ? invitation.heroPhoto : ''}
+                  onChange={(e) => {
+                    const url = e.target.value.trim();
+                    if (url) onChange((prev) => ({ ...prev, heroPhoto: url }));
+                  }}
+                />
+              </label>
             </div>
 
             <div className="editor-group">

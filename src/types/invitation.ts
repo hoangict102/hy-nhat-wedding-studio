@@ -193,6 +193,14 @@ export interface GuestWish {
   createdAt: string;
 }
 
+export interface AnimationTiming {
+  openingSec: number;
+  revealSec: number;
+  photoSec: number;
+  autoScrollDelaySec: number;
+  autoScrollSpeed: number;
+}
+
 export interface WeddingInvitation {
   slug: string;
   themeId: ThemeId;
@@ -204,7 +212,9 @@ export interface WeddingInvitation {
   openingAnimation?: OpeningAnimationStyle;
   closingEffect?: ClosingEffectStyle;
   autoScrollOnOpen?: boolean;
+  animationTiming?: AnimationTiming;
   guestSalutation?: string;
+  guestNames?: string[];
   envelopeEnabled: boolean;
   petalsEnabled: boolean;
   ceremonyType: 'Lễ Thành Hôn' | 'Lễ Vu Quy' | 'Tiệc Báo Hỷ';

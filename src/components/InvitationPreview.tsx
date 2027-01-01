@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { encodeWavBuffer } from '../audio/audioEngine';
 import { synthesizeSampleMelody } from '../audio/sampleMelodies';
-import { normalizePhotoFrame, WEDDING_THEMES } from '../data/themes';
+import { normalizeAnimationTiming, normalizePhotoFrame, WEDDING_THEMES } from '../data/themes';
 import type { GuestWish, WeddingInvitation } from '../types/invitation';
 import { formatVietnameseDate } from '../utils/imageUtils';
 import { buildVietQrPayload, generateQrDataUrl } from '../utils/qrUtils';
@@ -68,6 +68,10 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 }) => {
   const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
   const dateInfo = useMemo(() => formatVietnameseDate(invitation.eventDate), [invitation.eventDate]);
+  const timing = useMemo(
+    () => normalizeAnimationTiming(invitation.animationTiming),
+    [invitation.animationTiming]
+  );
 
   const photoFrame = normalizePhotoFrame(invitation.photoFrame, theme.defaultFrame);
   const photoEffect = invitation.photoEffect || theme.defaultPhotoEffect;
@@ -81,8 +85,15 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
   const guestLabel = useMemo(() => {
     try {
-      const urlGuest = new URLSearchParams(window.location.search).get('guest');
-      if (urlGuest && urlGuest.trim()) return urlGuest.trim();
+      const searchGuest = new URLSearchParams(window.location.search).get('guest');
+      if (searchGuest && searchGuest.trim()) return searchGuest.trim();
+      const hashQIdx = window.location.hash.indexOf('?');
+      if (hashQIdx !== -1) {
+        const hashGuest = new URLSearchParams(window.location.hash.slice(hashQIdx + 1)).get(
+          'guest'
+        );
+        if (hashGuest && hashGuest.trim()) return hashGuest.trim();
+      }
     } catch {
       // ignore
     }
@@ -244,7 +255,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
     let acc = 0;
     const step = () => {
-      acc += 0.65;
+      acc += timing.autoScrollSpeed;
       const move = Math.floor(acc);
       if (move >= 1) {
         acc -= move;
@@ -279,7 +290,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       window.removeEventListener('touchstart', stopOnManualScroll);
       window.removeEventListener('pointerdown', stopOnManualScroll);
     };
-  }, [autoScrolling, isSealed, isPublicView, showGiftModal, lightboxPhoto]);
+  }, [autoScrolling, isSealed, isPublicView, showGiftModal, lightboxPhoto, timing.autoScrollSpeed]);
 
   // Countdown timer tick
   useEffect(() => {
@@ -419,9 +430,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         if (autoScrollTimerRef.current) window.clearTimeout(autoScrollTimerRef.current);
         autoScrollTimerRef.current = window.setTimeout(() => {
           setAutoScrolling(true);
-        }, 2200);
+        }, Math.round(timing.autoScrollDelaySec * 1000));
       }
-    }, 2050);
+    }, Math.round(timing.openingSec * 1000));
   };
 
   const copyText = async (text: string, key: string) => {
@@ -520,6 +531,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     '--font-display': theme.fonts.display,
     '--font-script': theme.fonts.script,
     '--font-ui': theme.fonts.body,
+    '--anim-open-dur': `${timing.openingSec.toFixed(2)}s`,
+    '--anim-open-flap-dur': `${Math.max(0.55, timing.openingSec * 0.72).toFixed(2)}s`,
+    '--anim-reveal-dur': `${timing.revealSec.toFixed(2)}s`,
+    '--anim-hero-delay-1': `${(timing.revealSec * 0.22).toFixed(2)}s`,
+    '--anim-hero-delay-2': `${(timing.revealSec * 0.48).toFixed(2)}s`,
+    '--anim-hero-delay-3': `${(timing.revealSec * 0.72).toFixed(2)}s`,
+    '--anim-photo-dur': `${timing.photoSec.toFixed(1)}s`,
+    '--anim-closing-dur': `${Math.max(2.4, timing.revealSec * 2.2).toFixed(2)}s`,
   } as React.CSSProperties;
 
   const renderHeroPhotoElement = () => (

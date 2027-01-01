@@ -100,7 +100,7 @@ export async function encodeInvitationToShareToken(
   const diff: Record<string, unknown> = {};
   const defRecord = DEFAULT_INVITATION as unknown as Record<string, unknown>;
   for (const [k, v] of Object.entries(candidate)) {
-    if (k === 'createdAt' || k === 'updatedAt') continue;
+    if (k === 'createdAt' || k === 'updatedAt' || k === 'guestNames') continue;
     if (JSON.stringify(v) !== JSON.stringify(defRecord[k])) {
       diff[k] = v;
     }
@@ -143,6 +143,16 @@ export async function decodeShareTokenToInvitation(token: string): Promise<Weddi
       ...g,
       url: fixUrl(g.url),
     })),
+    animationTiming: {
+      ...(DEFAULT_INVITATION.animationTiming || {
+        openingSec: 2.0,
+        revealSec: 1.8,
+        photoSec: 18,
+        autoScrollDelaySec: 2.2,
+        autoScrollSpeed: 0.65,
+      }),
+      ...(partial.animationTiming || {}),
+    },
     music: {
       ...DEFAULT_INVITATION.music,
       ...(partial.music || {}),
