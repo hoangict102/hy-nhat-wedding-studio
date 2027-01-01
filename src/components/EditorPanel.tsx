@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Crop,
   Gift,
   Image as ImageIcon,
   Layers,
@@ -17,6 +18,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import { formatFileSize, formatTime } from '../audio/audioEngine';
@@ -43,6 +45,7 @@ import type {
   WeddingInvitation,
 } from '../types/invitation';
 import { compressImageFile } from '../utils/imageUtils';
+import { ImageCropModal } from './ImageCropModal';
 import type { PreviewFocusSection } from './InvitationPreview';
 
 export type EditorTab = 'style' | 'effects' | 'content' | 'gallery' | 'music' | 'gift';
@@ -56,6 +59,7 @@ interface EditorPanelProps {
   onTestOpenCeremony?: () => void;
   onReplayAnimations?: () => void;
   onFocusPreview?: (section: PreviewFocusSection) => void;
+  onOpenGuestDashboard?: () => void;
 }
 
 const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
@@ -85,6 +89,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onTestOpenCeremony,
   onReplayAnimations,
   onFocusPreview,
+  onOpenGuestDashboard,
 }) => {
   const heroUploadRef = useRef<HTMLInputElement | null>(null);
   const galleryUploadRef = useRef<HTMLInputElement | null>(null);
@@ -96,8 +101,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   );
   const [contentSection, setContentSection] = useState<'couple' | 'event'>('couple');
   const [newPhotoAnim, setNewPhotoAnim] = useState<PhotoItemAnimation>('zoom-fade');
+  const [cropRequest, setCropRequest] = useState<{
+    src: string;
+    target: 'hero' | { galleryId: string };
+    title: string;
+    aspect: number;
+    shape: 'arch' | 'oval' | 'rect';
+  } | null>(null);
 
   const activeThemeSpec = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
+  const activeFrameSpec =
+    PHOTO_FRAMES.find((f) => f.id === invitation.photoFrame) || PHOTO_FRAMES[1];
   const timing = normalizeAnimationTiming(invitation.animationTiming);
 
   const updateTiming = (patch: Partial<AnimationTiming>) => {
@@ -128,10 +142,27 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     onFocusPreview?.('hero');
   };
 
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Không đọc được ảnh.'));
+      reader.readAsDataURL(file);
+    });
+
   const handleHeroUpload = async (file: File | undefined) => {
     if (!file) return;
     setUploadBusy(true);
     try {
+      const rawUrl = await readFileAsDataUrl(file);
+      setCropRequest({
+        src: rawUrl,
+        target: 'hero',
+        title: `Căn chỉnh ảnh bìa (${activeFrameSpec.label})`,
+        aspect: activeFrameSpec.aspect,
+        shape: activeFrameSpec.shape || 'rect',
+      });
+    } catch {
       const compressed = await compressImageFile(file, 1280, 0.84);
       onChange((prev) => ({ ...prev, heroPhoto: compressed }));
     } finally {
@@ -143,8 +174,31 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     if (!files || files.length === 0) return;
     setUploadBusy(true);
     try {
+      const fileArr = Array.from(files).slice(0, 6);
+      // If user uploads 1 single photo, open the cropper right away for effortless framing!
+      if (fileArr.length === 1) {
+        const rawUrl = await readFileAsDataUrl(fileArr[0]);
+        const newId = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const caption = fileArr[0].name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+        onChange((prev) => ({
+          ...prev,
+          gallery: [
+            ...prev.gallery,
+            { id: newId, url: rawUrl, caption, animation: newPhotoAnim },
+          ].slice(0, 12),
+        }));
+        setCropRequest({
+          src: rawUrl,
+          target: { galleryId: newId },
+          title: 'Căn chỉnh & Cắt ảnh Album',
+          aspect: 4 / 5,
+          shape: 'rect',
+        });
+        return;
+      }
+
       const newItems: GalleryPhoto[] = [];
-      for (const file of Array.from(files).slice(0, 6)) {
+      for (const file of fileArr) {
         const compressed = await compressImageFile(file, 1120, 0.8);
         newItems.push({
           id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -207,7 +261,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
                 <span className="template-trigger-cta">
-                  <span>{templatePickerOpen ? 'Đóng' : 'Đổi mẫu (22)'}</span>
+                  <span>{templatePickerOpen ? 'Đóng' : 'Đổi mẫu (28)'}</span>
                   {templatePickerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 </span>
               </button>
@@ -229,7 +283,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   >
                     <div className="template-sheet-head">
                       <div>
-                        <strong>Bộ sưu tập 22 Mẫu Thiệp Cưới</strong>
+                        <strong>Bộ sưu tập 28 Mẫu Thiệp Cưới</strong>
                         <small>Chạm vào mẫu để áp dụng ngay lên bản xem trước</small>
                       </div>
                       <button
@@ -404,7 +458,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             {effectsSubTab === 'frame' && (
               <>
                 <div className="editor-group">
-                  <h2 className="editor-group-title">8 Khung ảnh sang trọng</h2>
+                  <h2 className="editor-group-title">14 Khung ảnh sang trọng</h2>
                   <div className="choice-card-grid">
                     {PHOTO_FRAMES.map((item) => (
                       <button
@@ -1019,18 +1073,38 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       onFocusPreview?.('hero');
                     }}
                   />
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      onFocusPreview?.('hero');
-                      heroUploadRef.current?.click();
-                    }}
-                    disabled={uploadBusy}
-                  >
-                    <Upload size={14} />
-                    <span>{uploadBusy ? 'Đang xử lý...' : 'Thay ảnh bìa'}</span>
-                  </button>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        onFocusPreview?.('hero');
+                        heroUploadRef.current?.click();
+                      }}
+                      disabled={uploadBusy}
+                    >
+                      <Upload size={14} />
+                      <span>{uploadBusy ? 'Đang xử lý...' : 'Tải ảnh lên'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="crop-hero-photo-btn"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        onFocusPreview?.('hero');
+                        setCropRequest({
+                          src: invitation.heroPhoto,
+                          target: 'hero',
+                          title: `Căn chỉnh ảnh bìa (${activeFrameSpec.label})`,
+                          aspect: activeFrameSpec.aspect,
+                          shape: activeFrameSpec.shape || 'rect',
+                        });
+                      }}
+                    >
+                      <Crop size={14} />
+                      <span>Cắt &amp; Căn ảnh</span>
+                    </button>
+                  </div>
                   <label className="form-field">
                     <span>Hiệu ứng ảnh bìa</span>
                     <select
@@ -1159,19 +1233,37 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         ))}
                       </select>
                     </div>
-                    <button
-                      type="button"
-                      className="icon-btn danger"
-                      title="Xóa ảnh"
-                      onClick={() =>
-                        onChange((prev) => ({
-                          ...prev,
-                          gallery: prev.gallery.filter((g) => g.id !== item.id),
-                        }))
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Cắt & căn chỉnh ảnh này"
+                        onClick={() =>
+                          setCropRequest({
+                            src: item.url,
+                            target: { galleryId: item.id },
+                            title: 'Căn chỉnh & Cắt ảnh Album',
+                            aspect: 4 / 5,
+                            shape: 'rect',
+                          })
+                        }
+                      >
+                        <Crop size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn danger"
+                        title="Xóa ảnh"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            gallery: prev.gallery.filter((g) => g.id !== item.id),
+                          }))
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1336,6 +1428,30 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         {/* TAB 6: GIFT & RSVP */}
         {activeTab === 'gift' && (
           <div className="editor-section-stack">
+            {onOpenGuestDashboard && (
+              <div className="editor-group guest-dashboard-callout">
+                <div className="editor-group-head">
+                  <h2 className="editor-group-title">
+                    Sổ Khách Mời &amp; Lời Chúc ({invitation.rsvps.length} RSVP •{' '}
+                    {invitation.wishes.length} lời chúc)
+                  </h2>
+                </div>
+                <p className="editor-group-desc">
+                  Xem toàn bộ danh sách khách đã xác nhận tham dự, lời chúc phúc, xuất file Excel và kết nối Google Sheet miễn phí để tự động lưu mọi phản hồi từ điện thoại khách mời.
+                </p>
+                <button
+                  type="button"
+                  id="open-guest-dashboard-inline-btn"
+                  className="btn btn-primary btn-sm"
+                  style={{ width: '100%' }}
+                  onClick={onOpenGuestDashboard}
+                >
+                  <Users size={15} />
+                  <span>Mở Sổ Khách Mời &amp; Cài đặt Lưu Google Sheet</span>
+                </button>
+              </div>
+            )}
+
             <div className="editor-group">
               <h2 className="editor-group-title">Tính năng tương tác khách mời</h2>
               <label className="studio-switch">
@@ -1485,6 +1601,30 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
       </div>
+
+      {cropRequest && (
+        <ImageCropModal
+          imageSrc={cropRequest.src}
+          title={cropRequest.title}
+          defaultAspect={cropRequest.aspect}
+          frameShape={cropRequest.shape}
+          onCancel={() => setCropRequest(null)}
+          onConfirm={(croppedUrl) => {
+            if (cropRequest.target === 'hero') {
+              onChange((prev) => ({ ...prev, heroPhoto: croppedUrl }));
+              onFocusPreview?.('hero');
+            } else {
+              const targetId = cropRequest.target.galleryId;
+              onChange((prev) => ({
+                ...prev,
+                gallery: prev.gallery.map((g) => (g.id === targetId ? { ...g, url: croppedUrl } : g)),
+              }));
+              onFocusPreview?.('gallery');
+            }
+            setCropRequest(null);
+          }}
+        />
+      )}
     </aside>
   );
 };

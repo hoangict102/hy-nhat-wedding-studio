@@ -1,7 +1,7 @@
 import React from 'react';
 import { Music } from 'lucide-react';
 import type { OpeningAnimationStyle } from '../types/invitation';
-import { BlossomBranchSvg, FoldingFanSvg, RedLanternSvg } from './HeritageOrnaments';
+import { BlossomBranchSvg, FoldingFanSvg, MonogramSeal, RedLanternSvg } from './HeritageOrnaments';
 
 interface OpeningCeremonyProps {
   styleType: OpeningAnimationStyle;
@@ -25,15 +25,12 @@ export const OpeningCeremony: React.FC<OpeningCeremonyProps> = ({
   ceremonyType,
   groomShort,
   brideShort,
-  initials,
   dateText,
   guestLabel,
   musicEnabled,
   musicTitle,
   onOpen,
 }) => {
-  const sealGlyph = isHeritageTheme ? '囍' : initials;
-
   // 1. SPLIT IMPERIAL DOORS OR VELVET CURTAINS (Dual-panel parting opening!)
   if (styleType === 'split-doors' || styleType === 'curtain-velvet') {
     const isCurtain = styleType === 'curtain-velvet';
@@ -64,9 +61,16 @@ export const OpeningCeremony: React.FC<OpeningCeremonyProps> = ({
             onClick={onOpen}
             aria-label="Mở thiệp cưới"
           >
-            <span className="split-seal-circle">{sealGlyph}</span>
+            <span className="split-seal-circle is-monogram-host">
+              <MonogramSeal
+                groomInitial={groomShort}
+                brideInitial={brideShort}
+                isHeritage={isHeritageTheme}
+                size={76}
+              />
+            </span>
             <span className="split-seal-label">
-              {isCurtain ? 'Chạm để vén màn mở thiệp' : 'Chạm dấu ấn để mở cổng thiệp'}
+              {isCurtain ? 'Chạm để vén màn mở thiệp' : 'Chạm dấu ấn để mở thiệp'}
             </span>
           </button>
 
@@ -122,8 +126,13 @@ export const OpeningCeremony: React.FC<OpeningCeremonyProps> = ({
         )}
 
         <div className="envelope-inner-border">
-          <div className="envelope-top-seal" aria-hidden="true">
-            {sealGlyph}
+          <div className="envelope-top-seal is-monogram-host" aria-hidden="true">
+            <MonogramSeal
+              groomInitial={groomShort}
+              brideInitial={brideShort}
+              isHeritage={isHeritageTheme}
+              size={64}
+            />
           </div>
 
           <p className="envelope-kicker">THIỆP MỜI {ceremonyType.toUpperCase()}</p>
@@ -145,14 +154,14 @@ export const OpeningCeremony: React.FC<OpeningCeremonyProps> = ({
             id="open-envelope-btn"
             className="envelope-open-cta"
             onClick={onOpen}
-            aria-label="Mở phong bì thiệp cưới"
+            aria-label="Mở thiệp cưới"
           >
             <span>
               {styleType === 'book-flip'
                 ? 'Lật mở trang thiệp'
-                : styleType === 'iris-bloom'
-                  ? 'Chạm để nở thiệp'
-                  : 'Mở thiệp'}
+                : styleType === 'wax-envelope'
+                  ? 'Mở phong bì thiệp'
+                  : 'Chạm để mở thiệp'}
             </span>
           </button>
 

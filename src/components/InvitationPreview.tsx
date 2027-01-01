@@ -33,6 +33,7 @@ import {
   BotanicalSprigSvg,
   FoldingFanSvg,
   LatticeCorners,
+  MonogramSeal,
   RedLanternSvg,
   WeddingMonthCalendar,
 } from './HeritageOrnaments';
@@ -673,6 +674,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           </small>
         </div>
       )}
+
+      {photoFrame === 'bottom-caption-bar' && (
+        <div className="hero-editorial-bar mono">
+          <span>{initials}</span>
+          <span className="hero-editorial-bar-mid">{invitation.ceremonyType.toUpperCase()}</span>
+          <span>{dateInfo.year}</span>
+        </div>
+      )}
     </div>
   );
 
@@ -955,7 +964,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 10. ARCH CLASSIC / OVAL CAMEO / COASTAL WINDOW
     return (
       <header key={animKey} className={`inv-hero hero-layout-${theme.heroLayout}`}>
-        <div className="inv-monogram-badge hero-text-enter">{initials}</div>
+        <div className="inv-monogram-badge is-monogram-host hero-text-enter">
+          <MonogramSeal
+            groomInitial={invitation.groomShort}
+            brideInitial={invitation.brideShort}
+            isHeritage={isHeritageTheme}
+            size={62}
+          />
+        </div>
         <p className="inv-ceremony-tag hero-text-enter hero-delay-1">{invitation.ceremonyType}</p>
         <h1 className="inv-couple-heading hero-text-enter hero-delay-2">
           <span>{invitation.groomShort}</span>

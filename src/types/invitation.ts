@@ -20,7 +20,13 @@ export type ThemeId =
   | 'cam-tu-cau-xanh'
   | 'ruou-vang-bordeaux'
   | 'voan-cuoi-minimal'
-  | 'hoang-hon-phu-quoc';
+  | 'hoang-hon-phu-quoc'
+  | 'dinh-hon-cam-dao'
+  | 'khach-san-5-sao'
+  | 'vuon-hoa-hong-phap'
+  | 'chieu-thu-ha-noi'
+  | 'le-duong-nha-tho'
+  | 'tiem-tra-kyoto';
 
 export type HeroLayoutStyle =
   | 'nhat-binh-imperial'
@@ -37,7 +43,7 @@ export type HeroLayoutStyle =
   | 'coastal-window';
 
 /**
- * 8 high-fashion, refined editorial photo frames (zero tacky clip-art frames!)
+ * 14 high-fashion, refined editorial photo frames (zero tacky clip-art frames!)
  */
 export type PhotoFrameStyle =
   | 'full-bleed'
@@ -47,7 +53,13 @@ export type PhotoFrameStyle =
   | 'polaroid-minimal'
   | 'soft-fade-vignette'
   | 'oval-atelier'
-  | 'split-diptych';
+  | 'split-diptych'
+  | 'curved-arch-shadow'
+  | 'editorial-offset'
+  | 'bottom-caption-bar'
+  | 'rounded-capsule'
+  | 'ribbon-matte'
+  | 'panoramic-cinema';
 
 export type OpeningAnimationStyle =
   | 'split-doors'
@@ -215,6 +227,7 @@ export interface WeddingInvitation {
   animationTiming?: AnimationTiming;
   guestSalutation?: string;
   guestNames?: string[];
+  cloudSyncUrl?: string;
   envelopeEnabled: boolean;
   petalsEnabled: boolean;
   ceremonyType: 'Lễ Thành Hôn' | 'Lễ Vu Quy' | 'Tiệc Báo Hỷ';

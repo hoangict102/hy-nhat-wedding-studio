@@ -7421,6 +7421,514 @@ img {
   flex-shrink: 0;
 }
 
+/* ==========================================================================
+   V10 UPGRADE: LUXURY ENGRAVED MONOGRAM SEAL, 6 NEW EDITORIAL PHOTO FRAMES
+   (TOTAL 14), INTERACTIVE PHOTO CROPPER & RSVP/GUESTBOOK DASHBOARD
+   ========================================================================== */
+
+/* 1. Haute-Couture Engraved Monogram Crest (Zero Wrapping, Museum Foil Look) */
+.envelope-top-seal.is-monogram-host,
+.inv-monogram-badge.is-monogram-host,
+.closing-crest.is-monogram-host {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--inv-accent) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.envelope-overlay.is-heritage-cover .envelope-top-seal.is-monogram-host {
+  color: #b42224 !important;
+}
+
+.split-seal-circle.is-monogram-host {
+  width: 84px !important;
+  height: 84px !important;
+  padding: 4px !important;
+  color: #fff6e6 !important;
+}
+
+.luxury-monogram-seal {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 4px 12px rgba(24, 18, 12, 0.1));
+}
+
+/* 2. 6 BRAND-NEW LUXURY EDITORIAL PHOTO FRAMES (Total: 14 Refined Frames) */
+
+/* Frame 9: Curved Arch Shadow (Vòm Cong Đổ Bóng Mềm — Không viền nặng) */
+.frame-curved-arch-shadow {
+  max-width: 286px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 170px 170px 14px 14px;
+  box-shadow:
+    0 24px 54px rgba(18, 14, 10, 0.18),
+    0 6px 16px rgba(18, 14, 10, 0.08);
+}
+
+.frame-curved-arch-shadow .hero-photo-inner {
+  border-radius: 170px 170px 14px 14px;
+}
+
+/* Frame 10: Editorial Offset (Khung Lệch Kiến Trúc 5★) */
+.frame-editorial-offset {
+  max-width: 290px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  position: relative;
+}
+
+.frame-editorial-offset::after {
+  content: '';
+  position: absolute;
+  inset: 10px -10px -10px 10px;
+  border: 1px solid var(--inv-gold);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+.frame-editorial-offset .hero-photo-inner {
+  position: relative;
+  z-index: 2;
+  border-radius: 4px;
+  box-shadow: 0 18px 42px rgba(18, 14, 10, 0.16);
+}
+
+/* Frame 11: Ribbon Matte (Giấy Bo Triển Lãm Passe-Partout) */
+.frame-ribbon-matte {
+  max-width: 296px;
+  padding: 15px;
+  background: #fffdf9;
+  border: 1px solid var(--inv-border);
+  border-radius: 3px;
+  box-shadow:
+    0 20px 46px rgba(24, 18, 14, 0.13),
+    inset 0 0 0 5px #fffdf9,
+    inset 0 0 0 6px rgba(180, 152, 114, 0.24);
+}
+
+.frame-ribbon-matte .hero-photo-inner {
+  border: 1px solid rgba(90, 74, 58, 0.16);
+  border-radius: 1px;
+}
+
+/* Frame 12: Bottom Caption Bar (Tạp Chí Chân Đề) */
+.frame-bottom-caption-bar {
+  max-width: 300px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.frame-bottom-caption-bar .hero-photo-inner {
+  aspect-ratio: 4 / 5;
+  border-radius: 4px;
+  box-shadow: 0 18px 40px rgba(18, 14, 10, 0.14);
+}
+
+.hero-editorial-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--inv-border);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--inv-muted);
+}
+
+.hero-editorial-bar-mid {
+  color: var(--inv-gold);
+  font-weight: 600;
+}
+
+/* Frame 13: Rounded Capsule (Bo Tròn Thanh Lịch Hàn – Pháp) */
+.frame-rounded-capsule {
+  max-width: 292px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 32px;
+  box-shadow: 0 22px 48px rgba(20, 14, 10, 0.16);
+}
+
+.frame-rounded-capsule .hero-photo-inner {
+  border-radius: 32px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Frame 14: Panoramic Cinema (Khung Điện Ảnh Ngang 16:10) */
+.frame-panoramic-cinema {
+  max-width: 344px !important;
+  width: 100%;
+  padding: 6px;
+  background: transparent;
+  border: 1px solid var(--inv-border);
+  border-radius: 6px;
+  box-shadow: 0 18px 42px rgba(18, 14, 10, 0.15);
+}
+
+.frame-panoramic-cinema .hero-photo-inner {
+  aspect-ratio: 16 / 10 !important;
+  border-radius: 4px;
+}
+
+/* 3. INTERACTIVE PHOTO CROP & ADJUST MODAL */
+.crop-modal-backdrop {
+  z-index: 9998;
+}
+
+.crop-modal-box {
+  max-width: 440px;
+  padding: 18px 18px 16px;
+  text-align: left;
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
+.crop-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.crop-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.crop-aspect-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.crop-hint-text {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.crop-stage-outer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 14px;
+  background: #1b1714;
+  margin-bottom: 12px;
+  user-select: none;
+}
+
+.crop-stage-frame {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  border: 1.5px solid rgba(255, 248, 236, 0.78);
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+  background: #27221e;
+}
+
+.crop-stage-frame:active {
+  cursor: grabbing;
+}
+
+.crop-stage-frame.shape-arch {
+  border-radius: 160px 160px 10px 10px;
+}
+
+.crop-stage-frame.shape-oval {
+  border-radius: 999px;
+}
+
+.crop-stage-frame.shape-rect {
+  border-radius: 8px;
+}
+
+.crop-stage-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none !important;
+  max-height: none !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+.crop-grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 33.3%, rgba(255, 255, 255, 0.25) 33.3%, rgba(255, 255, 255, 0.25) calc(33.3% + 1px), transparent calc(33.3% + 1px), transparent 66.6%, rgba(255, 255, 255, 0.25) 66.6%, rgba(255, 255, 255, 0.25) calc(66.6% + 1px), transparent calc(66.6% + 1px)),
+    linear-gradient(to bottom, transparent 33.3%, rgba(255, 255, 255, 0.25) 33.3%, rgba(255, 255, 255, 0.25) calc(33.3% + 1px), transparent calc(33.3% + 1px), transparent 66.6%, rgba(255, 255, 255, 0.25) 66.6%, rgba(255, 255, 255, 0.25) calc(66.6% + 1px), transparent calc(66.6% + 1px));
+}
+
+.crop-controls-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.crop-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.crop-zoom-row input[type='range'] {
+  flex: 1;
+  accent-color: var(--crimson);
+}
+
+.crop-zoom-val {
+  font-size: 11.5px;
+  min-width: 34px;
+  text-align: right;
+  color: var(--crimson);
+  font-weight: 600;
+}
+
+.crop-tool-btns {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.crop-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 4. RSVP & GUESTBOOK DASHBOARD MODAL (Sổ Khách Mời & Lưu Google Sheet) */
+.guest-dashboard-modal {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.guest-dashboard-callout {
+  background: linear-gradient(135deg, #fdf6eb 0%, #fffdf9 100%) !important;
+  border-color: rgba(182, 134, 62, 0.38) !important;
+}
+
+.guest-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.guest-stat-card {
+  padding: 10px 10px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.guest-stat-card.is-accent {
+  background: rgba(142, 41, 43, 0.08);
+  border-color: rgba(142, 41, 43, 0.25);
+}
+
+.guest-stat-card small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.guest-stat-card strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.guest-stat-card.is-accent strong {
+  color: var(--crimson);
+}
+
+.dashboard-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.dashboard-search-box {
+  flex: 1;
+  min-width: 170px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--paper);
+  color: var(--muted);
+}
+
+.dashboard-search-box input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-size: 12.5px;
+  outline: none;
+  color: var(--ink);
+}
+
+.dashboard-toolbar-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.dashboard-records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 44dvh;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.dashboard-record-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.dashboard-record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.dashboard-record-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dashboard-record-title strong {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.rsvp-status-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.rsvp-status-pill.is-attending {
+  background: rgba(45, 118, 72, 0.14);
+  color: #21633b;
+}
+
+.rsvp-status-pill.is-maybe {
+  background: rgba(196, 146, 52, 0.18);
+  color: #7d5912;
+}
+
+.rsvp-status-pill.is-declined {
+  background: rgba(164, 52, 52, 0.13);
+  color: #8f2626;
+}
+
+.dashboard-record-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.dashboard-record-meta a {
+  color: var(--crimson);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.dashboard-record-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.48;
+}
+
+.cloud-sync-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cloud-guide-steps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+.cloud-guide-steps li {
+  margin-bottom: 5px;
+}
+
+@media (max-width: 640px) {
+  .guest-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .topbar-actions .btn-ghost {
+    padding: 5px 6px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .frame-panoramic-cinema {
+    max-width: 310px !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand-name {
+    display: none !important;
+  }
+}
+
+
 
 
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUp, Heart, Sparkles } from 'lucide-react';
 import type { ClosingEffectStyle } from '../types/invitation';
+import { MonogramSeal } from './HeritageOrnaments';
 
 interface ClosingFinaleProps {
   effect: ClosingEffectStyle;
@@ -22,7 +23,6 @@ const PARTICLE_GLYPHS: Record<ClosingEffectStyle, string[]> = {
 export const ClosingFinale: React.FC<ClosingFinaleProps> = ({
   effect,
   isHeritageTheme,
-  initials,
   groomShort,
   brideShort,
   dateDisplay,
@@ -63,7 +63,14 @@ export const ClosingFinale: React.FC<ClosingFinaleProps> = ({
         <span />
       </div>
 
-      <div className="inv-monogram-badge closing-crest">{isHeritageTheme ? '囍' : initials}</div>
+      <div className="inv-monogram-badge closing-crest is-monogram-host">
+        <MonogramSeal
+          groomInitial={groomShort}
+          brideInitial={brideShort}
+          isHeritage={isHeritageTheme}
+          size={58}
+        />
+      </div>
 
       <p className="closing-kicker" data-text-reveal>
         TRÂN TRỌNG &amp; HẸN GẶP LẠI

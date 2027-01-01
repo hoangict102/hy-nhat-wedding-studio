@@ -2,6 +2,118 @@ import React from 'react';
 import { CalendarPlus, Heart } from 'lucide-react';
 
 /**
+ * Haute-Couture Engraved Monogram Crest (Diagonal Serif Initials + Double Gold Ring)
+ * Never wraps onto awkward lines; scales crisply across envelope seals, doors, hero & closing.
+ */
+export const MonogramSeal: React.FC<{
+  groomInitial: string;
+  brideInitial: string;
+  isHeritage?: boolean;
+  size?: number;
+  className?: string;
+}> = ({ groomInitial, brideInitial, isHeritage = false, size = 72, className = '' }) => {
+  const g = (groomInitial || 'M').trim().charAt(0).toUpperCase();
+  const b = (brideInitial || 'T').trim().charAt(0).toUpperCase();
+
+  return (
+    <svg
+      className={`luxury-monogram-seal ${className}`}
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Subtle outer halo & engraved double ring */}
+      <circle cx="50" cy="50" r="47" stroke="currentColor" strokeWidth="1" strokeOpacity="0.48" />
+      <circle cx="50" cy="50" r="42" stroke="currentColor" strokeWidth="0.7" strokeOpacity="0.32" />
+      {/* Top & bottom delicate diamond accents */}
+      <path d="M50 5 L52 8 L50 11 L48 8 Z" fill="currentColor" fillOpacity="0.72" />
+      <path d="M50 89 L52 92 L50 95 L48 92 Z" fill="currentColor" fillOpacity="0.72" />
+      {/* Subtle laurel arcs on left & right */}
+      <path
+        d="M14 50 C14 34 22 22 34 16"
+        stroke="currentColor"
+        strokeWidth="0.8"
+        strokeOpacity="0.28"
+        strokeLinecap="round"
+      />
+      <path
+        d="M86 50 C86 66 78 78 66 84"
+        stroke="currentColor"
+        strokeWidth="0.8"
+        strokeOpacity="0.28"
+        strokeLinecap="round"
+      />
+
+      {isHeritage ? (
+        <text
+          x="50"
+          y="60"
+          textAnchor="middle"
+          fill="currentColor"
+          fontSize="34"
+          fontWeight="700"
+          fontFamily="Georgia, serif"
+        >
+          囍
+        </text>
+      ) : (
+        <>
+          {/* Fine diagonal editorial hairline divider */}
+          <line
+            x1="34"
+            y1="69"
+            x2="66"
+            y2="31"
+            stroke="currentColor"
+            strokeWidth="0.85"
+            strokeOpacity="0.42"
+          />
+          {/* Upper-left groom serif initial */}
+          <text
+            x="33"
+            y="47"
+            textAnchor="middle"
+            fill="currentColor"
+            fontSize="26"
+            fontWeight="500"
+            fontFamily="'Cormorant Garamond', 'Playfair Display', Georgia, serif"
+          >
+            {g}
+          </text>
+          {/* Delicate centered italic ampersand */}
+          <text
+            x="50"
+            y="55"
+            textAnchor="middle"
+            fill="currentColor"
+            fillOpacity="0.72"
+            fontSize="13"
+            fontStyle="italic"
+            fontFamily="'Cormorant Garamond', Georgia, serif"
+          >
+            &amp;
+          </text>
+          {/* Lower-right bride serif initial */}
+          <text
+            x="67"
+            y="71"
+            textAnchor="middle"
+            fill="currentColor"
+            fontSize="26"
+            fontWeight="500"
+            fontFamily="'Cormorant Garamond', 'Playfair Display', Georgia, serif"
+          >
+            {b}
+          </text>
+        </>
+      )}
+    </svg>
+  );
+};
+
+/**
  * Swaying Imperial Red Paper Lantern with golden caps & crimson tassel
  */
 export const RedLanternSvg: React.FC<{ className?: string }> = ({ className = '' }) => (

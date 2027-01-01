@@ -13,13 +13,16 @@ import {
   Scissors,
   Send,
   Smartphone,
+  Users,
 } from 'lucide-react';
 import { AudioStudio } from './components/AudioStudio';
 import { EditorPanel, type EditorTab } from './components/EditorPanel';
+import { GuestResponsesModal } from './components/GuestResponsesModal';
 import { InvitationPreview, type PreviewFocusSection } from './components/InvitationPreview';
 import { SavedInvitationsModal, ShareModal } from './components/ShareModal';
 import { DEFAULT_INVITATION } from './data/themes';
 import type { SavedInvitationSummary, WeddingInvitation } from './types/invitation';
+import { fetchFromCloudSync, postToCloudSync } from './utils/cloudSync';
 import { decodeShareTokenToInvitation, encodeInvitationToShareToken } from './utils/shareCodec';
 
 const PREVIEW_SECTION_LABELS: Record<PreviewFocusSection, string> = {
@@ -128,6 +131,7 @@ export const App: React.FC = () => {
   const [sharePath, setSharePath] = useState<string | null>(null);
   const [shareHadLocalMedia, setShareHadLocalMedia] = useState(false);
   const [showSavedModal, setShowSavedModal] = useState(false);
+  const [showGuestDashboard, setShowGuestDashboard] = useState(false);
   const [savedList, setSavedList] = useState<SavedInvitationSummary[]>([]);
 
   // Handle browser back/forward and hash navigation
@@ -155,22 +159,36 @@ export const App: React.FC = () => {
       setPublicError('');
       try {
         if (publicRoute.kind === 'share') {
-          const decoded = await decodeShareTokenToInvitation(publicRoute.value);
-          // If creator opens their own share link on the same browser, merge local uploaded media if saved
+          let decoded = await decodeShareTokenToInvitation(publicRoute.value);
+          // Merge local uploaded media & locally saved RSVPs/wishes if opened on same browser
           const localMap = readLocalStore();
-          if (decoded.slug && localMap[decoded.slug]) {
-            const localVer = localMap[decoded.slug];
-            if (active) {
-              setPublicInvitation({
-                ...decoded,
-                heroPhoto: localVer.heroPhoto || decoded.heroPhoto,
-                gallery: localVer.gallery?.length ? localVer.gallery : decoded.gallery,
-                music: localVer.music?.audioUrl ? localVer.music : decoded.music,
-                rsvps: localVer.rsvps || decoded.rsvps,
-                wishes: localVer.wishes?.length ? localVer.wishes : decoded.wishes,
+          const localVer = decoded.slug ? localMap[decoded.slug] : undefined;
+          if (localVer) {
+            decoded = {
+              ...decoded,
+              heroPhoto: localVer.heroPhoto || decoded.heroPhoto,
+              gallery: localVer.gallery?.length ? localVer.gallery : decoded.gallery,
+              music: localVer.music?.audioUrl ? localVer.music : decoded.music,
+              rsvps: localVer.rsvps?.length ? localVer.rsvps : decoded.rsvps,
+              wishes: localVer.wishes?.length ? localVer.wishes : decoded.wishes,
+            };
+          }
+          // If couple connected free Google Sheet Cloud Sync, pull live wishes & RSVPs across ALL phones!
+          if (decoded.cloudSyncUrl?.trim()) {
+            const cloud = await fetchFromCloudSync(decoded.cloudSyncUrl, decoded.slug || undefined);
+            if (cloud) {
+              const seenW = new Set<string>();
+              const mergedWishes = [...cloud.wishes, ...(decoded.wishes || [])].filter((w) => {
+                if (seenW.has(w.id)) return false;
+                seenW.add(w.id);
+                return true;
               });
+              decoded = {
+                ...decoded,
+                rsvps: cloud.rsvps.length ? cloud.rsvps : decoded.rsvps,
+                wishes: mergedWishes,
+              };
             }
-            return;
           }
           if (active) setPublicInvitation(decoded);
           return;
@@ -404,7 +422,19 @@ export const App: React.FC = () => {
           isPublicView
           startSealed={publicInvitation.envelopeEnabled}
           onSubmitRsvp={async (rsvp) => {
-            if (activeSlug) {
+            const entry = {
+              id: `rsvp-${Date.now()}`,
+              ...rsvp,
+              createdAt: new Date().toISOString(),
+            };
+            if (publicInvitation.cloudSyncUrl?.trim()) {
+              void postToCloudSync(publicInvitation.cloudSyncUrl, {
+                type: 'rsvp',
+                slug: activeSlug,
+                ...entry,
+              });
+            }
+            if (activeSlug && !isStaticSubpath) {
               try {
                 const res = await fetch(`/api/invitations/${encodeURIComponent(activeSlug)}/rsvp`, {
                   method: 'POST',
@@ -416,17 +446,13 @@ export const App: React.FC = () => {
                   setPublicInvitation((prev) =>
                     prev ? { ...prev, rsvps: [data.rsvp, ...(prev.rsvps || [])] } : prev
                   );
+                  setInvitation((prev) => ({ ...prev, rsvps: [data.rsvp, ...(prev.rsvps || [])] }));
                   return;
                 }
               } catch {
                 // fallback
               }
             }
-            const entry = {
-              id: `rsvp-${Date.now()}`,
-              ...rsvp,
-              createdAt: new Date().toISOString(),
-            };
             if (activeSlug) {
               const localMap = readLocalStore();
               if (localMap[activeSlug]) {
@@ -437,9 +463,22 @@ export const App: React.FC = () => {
             setPublicInvitation((prev) =>
               prev ? { ...prev, rsvps: [entry, ...(prev.rsvps || [])] } : prev
             );
+            setInvitation((prev) => ({ ...prev, rsvps: [entry, ...(prev.rsvps || [])] }));
           }}
           onAddWish={async (wish) => {
-            if (activeSlug) {
+            const entry = {
+              id: `wish-${Date.now()}`,
+              ...wish,
+              createdAt: new Date().toISOString(),
+            };
+            if (publicInvitation.cloudSyncUrl?.trim()) {
+              void postToCloudSync(publicInvitation.cloudSyncUrl, {
+                type: 'wish',
+                slug: activeSlug,
+                ...entry,
+              });
+            }
+            if (activeSlug && !isStaticSubpath) {
               try {
                 const res = await fetch(
                   `/api/invitations/${encodeURIComponent(activeSlug)}/wishes`,
@@ -452,17 +491,13 @@ export const App: React.FC = () => {
                 if (res.ok) {
                   const data = await res.json();
                   setPublicInvitation((prev) => (prev ? { ...prev, wishes: data.wishes } : prev));
+                  setInvitation((prev) => ({ ...prev, wishes: data.wishes }));
                   return;
                 }
               } catch {
                 // fallback
               }
             }
-            const entry = {
-              id: `wish-${Date.now()}`,
-              ...wish,
-              createdAt: new Date().toISOString(),
-            };
             if (activeSlug) {
               const localMap = readLocalStore();
               if (localMap[activeSlug]) {
@@ -473,6 +508,7 @@ export const App: React.FC = () => {
             setPublicInvitation((prev) =>
               prev ? { ...prev, wishes: [entry, ...(prev.wishes || [])] } : prev
             );
+            setInvitation((prev) => ({ ...prev, wishes: [entry, ...(prev.wishes || [])] }));
           }}
         />
 
@@ -525,6 +561,19 @@ export const App: React.FC = () => {
         </nav>
 
         <div className="topbar-actions">
+          <button
+            type="button"
+            id="guest-dashboard-btn"
+            className="btn btn-ghost"
+            onClick={() => setShowGuestDashboard(true)}
+            title="Xem danh sách khách xác nhận RSVP & lời chúc"
+          >
+            <Users size={15} />
+            <span className="hide-sm">
+              Khách mời ({invitation.rsvps.length})
+            </span>
+          </button>
+
           <button
             type="button"
             id="saved-list-btn"
@@ -587,6 +636,7 @@ export const App: React.FC = () => {
             onChange={setInvitation}
             onOpenAudioStudio={() => setWorkspaceMode('audio')}
             onFocusPreview={triggerFocusPreview}
+            onOpenGuestDashboard={() => setShowGuestDashboard(true)}
             onTestOpenCeremony={() => {
               triggerFocusPreview('opening');
               setEnvelopeTriggerKey((k) => k + 1);
@@ -722,6 +772,45 @@ export const App: React.FC = () => {
             </div>
           </section>
         </main>
+      )}
+
+      {showGuestDashboard && (
+        <GuestResponsesModal
+          invitation={invitation}
+          onClose={() => setShowGuestDashboard(false)}
+          onDeleteRsvp={(id) =>
+            setInvitation((prev) => ({
+              ...prev,
+              rsvps: prev.rsvps.filter((r) => r.id !== id),
+            }))
+          }
+          onDeleteWish={(id) =>
+            setInvitation((prev) => ({
+              ...prev,
+              wishes: prev.wishes.filter((w) => w.id !== id),
+            }))
+          }
+          onUpdateCloudSyncUrl={(url) =>
+            setInvitation((prev) => ({ ...prev, cloudSyncUrl: url }))
+          }
+          onMergeCloudData={(cloudRsvps, cloudWishes) =>
+            setInvitation((prev) => {
+              const seenR = new Set<string>();
+              const mergedRsvps = [...cloudRsvps, ...prev.rsvps].filter((r) => {
+                if (seenR.has(r.id)) return false;
+                seenR.add(r.id);
+                return true;
+              });
+              const seenW = new Set<string>();
+              const mergedWishes = [...cloudWishes, ...prev.wishes].filter((w) => {
+                if (seenW.has(w.id)) return false;
+                seenW.add(w.id);
+                return true;
+              });
+              return { ...prev, rsvps: mergedRsvps, wishes: mergedWishes };
+            })
+          }
+        />
       )}
 
       {sharePath && (
