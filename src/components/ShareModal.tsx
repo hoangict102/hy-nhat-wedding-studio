@@ -16,7 +16,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   onOpenPublic,
 }) => {
-  const fullUrl = `${window.location.origin}${sharePath}`;
+  const fullUrl = sharePath.startsWith('#')
+    ? `${window.location.origin}${window.location.pathname}${sharePath}`
+    : `${window.location.origin}${sharePath}`;
   const [qrUrl, setQrUrl] = useState('');
   const [copied, setCopied] = useState(false);
 

@@ -21,15 +21,46 @@ import type { SavedInvitationSummary, WeddingInvitation } from './types/invitati
 type WorkspaceMode = 'studio' | 'audio';
 type PreviewDevice = 'mobile' | 'desktop';
 
-function getInviteSlugFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\/invite\/([^/?#]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
+const LOCAL_STORE_KEY = 'hy_nhat_invitations_v1';
+
+function readLocalStore(): Record<string, WeddingInvitation> {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, WeddingInvitation>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalStore(map: Record<string, WeddingInvitation>) {
+  try {
+    localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function slugifyLocal(input: string): string {
+  return String(input || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+function getInviteSlugFromLocation(): string | null {
+  const hashMatch = window.location.hash.match(/^#\/invite\/([^/?#]+)/);
+  if (hashMatch) return decodeURIComponent(hashMatch[1]);
+  const pathMatch = window.location.pathname.match(/\/invite\/([^/?#]+)/);
+  return pathMatch ? decodeURIComponent(pathMatch[1]) : null;
 }
 
 export const App: React.FC = () => {
-  const [publicSlug, setPublicSlug] = useState<string | null>(() =>
-    getInviteSlugFromPath(window.location.pathname)
-  );
+  const [publicSlug, setPublicSlug] = useState<string | null>(() => getInviteSlugFromLocation());
   const [publicInvitation, setPublicInvitation] = useState<WeddingInvitation | null>(null);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState('');
@@ -48,16 +79,18 @@ export const App: React.FC = () => {
   const [showSavedModal, setShowSavedModal] = useState(false);
   const [savedList, setSavedList] = useState<SavedInvitationSummary[]>([]);
 
-  // Handle browser back/forward navigation
+  // Handle browser back/forward and hash navigation
   useEffect(() => {
-    const onPopState = () => {
-      setPublicSlug(getInviteSlugFromPath(window.location.pathname));
+    const syncRoute = () => setPublicSlug(getInviteSlugFromLocation());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Load public invitation when viewing /invite/:slug
+  // Load public invitation when viewing /invite/:slug or #/invite/:slug
   useEffect(() => {
     if (!publicSlug) {
       setPublicInvitation(null);
@@ -71,12 +104,25 @@ export const App: React.FC = () => {
       setPublicError('');
       try {
         const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}`);
-        if (!res.ok) {
-          throw new Error('Không tìm thấy thiệp cưới này hoặc đường dẫn đã thay đổi.');
+        if (res.ok) {
+          const data = await res.json();
+          if (active && data.invitation) {
+            setPublicInvitation(data.invitation);
+            return;
+          }
         }
-        const data = await res.json();
-        if (active) setPublicInvitation(data.invitation);
+        const localMap = readLocalStore();
+        if (localMap[publicSlug]) {
+          if (active) setPublicInvitation(localMap[publicSlug]);
+          return;
+        }
+        throw new Error('Không tìm thấy thiệp cưới này hoặc đường dẫn đã thay đổi.');
       } catch (err) {
+        const localMap = readLocalStore();
+        if (localMap[publicSlug]) {
+          if (active) setPublicInvitation(localMap[publicSlug]);
+          return;
+        }
         if (active) {
           setPublicError(err instanceof Error ? err.message : 'Lỗi tải thiệp cưới.');
         }
@@ -97,11 +143,41 @@ export const App: React.FC = () => {
     }, 3200);
   };
 
-  const navigateTo = (path: string) => {
-    window.history.pushState({}, '', path);
-    setPublicSlug(getInviteSlugFromPath(path));
+  const navigateTo = (target: string) => {
+    if (target.startsWith('#')) {
+      window.location.hash = target;
+      setPublicSlug(getInviteSlugFromLocation());
+    } else if (target === '/') {
+      const base = import.meta.env.BASE_URL || '/';
+      window.history.pushState({}, '', base);
+      window.location.hash = '';
+      setPublicSlug(null);
+    } else {
+      window.history.pushState({}, '', target);
+      setPublicSlug(getInviteSlugFromLocation());
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const summarizeLocal = (map: Record<string, WeddingInvitation>): SavedInvitationSummary[] =>
+    Object.values(map)
+      .map((inv) => ({
+        slug: inv.slug,
+        groomName: inv.groomName,
+        brideName: inv.brideName,
+        eventDate: inv.eventDate,
+        themeId: inv.themeId,
+        updatedAt: inv.updatedAt || new Date().toISOString(),
+        createdAt: inv.createdAt || new Date().toISOString(),
+        hasCustomAudio: Boolean(inv.music?.audioUrl),
+        musicTitle: inv.music?.title || '',
+        rsvpCount: inv.rsvps?.length || 0,
+        attendingGuests: (inv.rsvps || [])
+          .filter((r) => r.status === 'attending')
+          .reduce((sum, r) => sum + (Number(r.guestCount) || 1), 0),
+        wishCount: inv.wishes?.length || 0,
+      }))
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
   const fetchSavedList = async () => {
     try {
@@ -109,10 +185,12 @@ export const App: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         setSavedList(data.invitations || []);
+        return;
       }
     } catch {
-      // ignore
+      // fall through to local store
     }
+    setSavedList(summarizeLocal(readLocalStore()));
   };
 
   const handlePublish = async () => {
@@ -130,14 +208,46 @@ export const App: React.FC = () => {
       } catch {
         data = {};
       }
-      if (!res.ok || !data.invitation || !data.sharePath) {
-        throw new Error(data.error || `Không thể lưu thiệp cưới (HTTP ${res.status}).`);
+      if (res.ok && data.invitation && data.sharePath) {
+        setInvitation(data.invitation);
+        setSharePath(data.sharePath);
+        void fetchSavedList();
+        return;
       }
-      setInvitation(data.invitation);
-      setSharePath(data.sharePath);
-      void fetchSavedList();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Lỗi khi xuất bản thiệp.');
+      // Static-hosting fallback (e.g., GitHub Pages)
+      const localMap = readLocalStore();
+      const slug =
+        slugifyLocal(invitation.slug) ||
+        `${slugifyLocal(`${invitation.groomShort}-${invitation.brideShort}`) || 'hy-nhat'}-${Math.random().toString(36).slice(2, 6)}`;
+      const now = new Date().toISOString();
+      const saved: WeddingInvitation = {
+        ...invitation,
+        slug,
+        createdAt: localMap[slug]?.createdAt || now,
+        updatedAt: now,
+      };
+      localMap[slug] = saved;
+      writeLocalStore(localMap);
+      setInvitation(saved);
+      setSharePath(`#/invite/${slug}`);
+      setSavedList(summarizeLocal(localMap));
+    } catch {
+      const localMap = readLocalStore();
+      const slug =
+        slugifyLocal(invitation.slug) ||
+        `${slugifyLocal(`${invitation.groomShort}-${invitation.brideShort}`) || 'hy-nhat'}-${Math.random().toString(36).slice(2, 6)}`;
+      const now = new Date().toISOString();
+      const saved: WeddingInvitation = {
+        ...invitation,
+        slug,
+        createdAt: localMap[slug]?.createdAt || now,
+        updatedAt: now,
+      };
+      localMap[slug] = saved;
+      writeLocalStore(localMap);
+      setInvitation(saved);
+      setSharePath(`#/invite/${slug}`);
+      setSavedList(summarizeLocal(localMap));
     } finally {
       setIsSaving(false);
     }
@@ -146,13 +256,24 @@ export const App: React.FC = () => {
   const handleLoadSaved = async (slug: string) => {
     try {
       const res = await fetch(`/api/invitations/${encodeURIComponent(slug)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      setInvitation(data.invitation);
+      if (res.ok) {
+        const data = await res.json();
+        setInvitation(data.invitation);
+        setShowSavedModal(false);
+        setWorkspaceMode('studio');
+        showToast(`Đã mở thiệp của ${data.invitation.groomShort} & ${data.invitation.brideShort}`);
+        return;
+      }
+    } catch {
+      // fall through
+    }
+    const localMap = readLocalStore();
+    if (localMap[slug]) {
+      setInvitation(localMap[slug]);
       setShowSavedModal(false);
       setWorkspaceMode('studio');
-      showToast(`Đã mở thiệp của ${data.invitation.groomShort} & ${data.invitation.brideShort}`);
-    } catch {
+      showToast(`Đã mở thiệp của ${localMap[slug].groomShort} & ${localMap[slug].brideShort}`);
+    } else {
       showToast('Không thể tải thiệp đã lưu.');
     }
   };
@@ -165,13 +286,19 @@ export const App: React.FC = () => {
       if (res.ok) {
         setSavedList((prev) => prev.filter((item) => item.slug !== slug));
         showToast('Đã xóa thiệp khỏi danh sách.');
+        return;
       }
     } catch {
-      showToast('Không thể xóa thiệp.');
+      // fall through
     }
+    const localMap = readLocalStore();
+    delete localMap[slug];
+    writeLocalStore(localMap);
+    setSavedList(summarizeLocal(localMap));
+    showToast('Đã xóa thiệp khỏi danh sách.');
   };
 
-  // --- PUBLIC GUEST INVITATION ROUTE (/invite/:slug) ---
+  // --- PUBLIC GUEST INVITATION ROUTE (/invite/:slug or #/invite/:slug) ---
   if (publicSlug) {
     if (publicLoading) {
       return (
@@ -202,28 +329,64 @@ export const App: React.FC = () => {
           isPublicView
           startSealed={publicInvitation.envelopeEnabled}
           onSubmitRsvp={async (rsvp) => {
-            const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}/rsvp`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(rsvp),
-            });
-            if (res.ok) {
-              const data = await res.json();
-              setPublicInvitation((prev) =>
-                prev ? { ...prev, rsvps: [data.rsvp, ...(prev.rsvps || [])] } : prev
-              );
+            try {
+              const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}/rsvp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(rsvp),
+              });
+              if (res.ok) {
+                const data = await res.json();
+                setPublicInvitation((prev) =>
+                  prev ? { ...prev, rsvps: [data.rsvp, ...(prev.rsvps || [])] } : prev
+                );
+                return;
+              }
+            } catch {
+              // fallback to localStorage
             }
+            const entry = {
+              id: `rsvp-${Date.now()}`,
+              ...rsvp,
+              createdAt: new Date().toISOString(),
+            };
+            const localMap = readLocalStore();
+            if (localMap[publicSlug]) {
+              localMap[publicSlug].rsvps = [entry, ...(localMap[publicSlug].rsvps || [])];
+              writeLocalStore(localMap);
+            }
+            setPublicInvitation((prev) =>
+              prev ? { ...prev, rsvps: [entry, ...(prev.rsvps || [])] } : prev
+            );
           }}
           onAddWish={async (wish) => {
-            const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}/wishes`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(wish),
-            });
-            if (res.ok) {
-              const data = await res.json();
-              setPublicInvitation((prev) => (prev ? { ...prev, wishes: data.wishes } : prev));
+            try {
+              const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}/wishes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(wish),
+              });
+              if (res.ok) {
+                const data = await res.json();
+                setPublicInvitation((prev) => (prev ? { ...prev, wishes: data.wishes } : prev));
+                return;
+              }
+            } catch {
+              // fallback to localStorage
             }
+            const entry = {
+              id: `wish-${Date.now()}`,
+              ...wish,
+              createdAt: new Date().toISOString(),
+            };
+            const localMap = readLocalStore();
+            if (localMap[publicSlug]) {
+              localMap[publicSlug].wishes = [entry, ...(localMap[publicSlug].wishes || [])];
+              writeLocalStore(localMap);
+            }
+            setPublicInvitation((prev) =>
+              prev ? { ...prev, wishes: [entry, ...(prev.wishes || [])] } : prev
+            );
           }}
         />
 
@@ -442,7 +605,8 @@ export const App: React.FC = () => {
           onDelete={(slug) => void handleDeleteSaved(slug)}
           onOpenPublic={(slug) => {
             setShowSavedModal(false);
-            navigateTo(`/invite/${slug}`);
+            const isSubpath = (import.meta.env.BASE_URL || '/') !== '/';
+            navigateTo(isSubpath ? `#/invite/${slug}` : `/invite/${slug}`);
           }}
         />
       )}
