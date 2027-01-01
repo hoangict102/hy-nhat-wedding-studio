@@ -13,7 +13,7 @@ export const SAMPLE_MELODIES: SampleMelodySpec[] = [
   {
     id: 'piano-sunrise',
     title: 'Khúc Dạo Đầu Ngày Chung Đôi',
-    artist: 'Hỷ Nhật Acoustic Ensemble',
+    artist: 'Dophin Acoustic Ensemble',
     mood: 'Piano dịu nhẹ • Lãng mạn',
     duration: 32,
     bpm: 75,

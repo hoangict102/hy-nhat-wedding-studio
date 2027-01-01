@@ -250,7 +250,7 @@ export async function exportWeddingStoryPng(
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .toLowerCase();
   a.href = dataUrl;
-  a.download = `thiep-cuoi-story-${safeName || 'hy-nhat'}.png`;
+  a.download = `thiep-cuoi-dophin-story-${safeName || 'dophin'}.png`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

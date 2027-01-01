@@ -80,7 +80,7 @@ if (fs.existsSync(DIST_DIR)) {
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'hy-nhat-wedding-studio' });
+  res.json({ ok: true, service: 'thiep-cuoi-dophin' });
 });
 
 // List saved invitations
@@ -138,7 +138,7 @@ app.post('/api/invitations', (req, res) => {
   let slug = sanitizeText(body.slug, 64);
   slug = slugifyVietnamese(slug);
   if (!slug) {
-    const base = slugifyVietnamese(`${groomName}-${brideName}`) || 'hy-nhat';
+    const base = slugifyVietnamese(`${groomName}-${brideName}`) || 'dophin';
     const suffix = crypto.randomBytes(2).toString('hex');
     slug = `${base}-${suffix}`;
   }
@@ -353,5 +353,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`HỶ NHẬT Wedding Studio listening at http://localhost:${PORT}`);
+  console.log(`Thiệp Cưới Dophin listening at http://localhost:${PORT}`);
 });

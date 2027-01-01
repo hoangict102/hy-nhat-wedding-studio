@@ -1,6 +1,6 @@
-# HỶ NHẬT — Xưởng Tạo Thiệp Cưới Online & Phòng Cắt Nhạc
+# Thiệp Cưới Dophin — Tạo Thiệp Cưới Online & Phòng Cắt Nhạc
 
-Ứng dụng web tạo thiệp cưới điện tử mang phong cách **Editorial Fine-Art** Việt Nam, tích hợp **Phòng Cắt & Xử Lý Nhạc Cưới** trực tiếp trên trình duyệt (tải nhạc lên, cắt đoạn sóng âm, fade-in/fade-out, chuẩn hóa âm lượng, EQ và tải xuống tệp đã cắt).
+Ứng dụng web tạo thiệp cưới điện tử **Thiệp Cưới Dophin** mang phong cách **Editorial Fine-Art** Việt Nam, tích hợp **28 mẫu thiệp cưới**, **14 khung ảnh sang trọng**, **cắt & căn chỉnh ảnh khớp khung**, **Phòng Cắt & Xử Lý Nhạc Cưới**, và **Sổ Khách Mời + Lưu Google Sheet tự động**.
 
 ## Tính năng nổi bật
 

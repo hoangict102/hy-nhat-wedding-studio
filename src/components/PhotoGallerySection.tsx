@@ -223,7 +223,7 @@ export const PhotoGallerySection: React.FC<PhotoGallerySectionProps> = ({
                   onClick={() => onSelectPhoto({ url: photo.url, caption: photo.caption })}
                 >
                   <div className="film-frame-code mono">
-                    <span>HY-NHAT 400</span>
+                    <span>DOPHIN 400</span>
                     <span>{String(index + 1).padStart(2, '0')}A</span>
                   </div>
                   <div className="photo-stage-box">

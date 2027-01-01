@@ -293,7 +293,7 @@ export const App: React.FC = () => {
     const localMap = readLocalStore();
     const slug =
       slugifyLocal(inv.slug) ||
-      `${slugifyLocal(`${inv.groomShort}-${inv.brideShort}`) || 'hy-nhat'}-${Math.random().toString(36).slice(2, 6)}`;
+      `${slugifyLocal(`${inv.groomShort}-${inv.brideShort}`) || 'dophin'}-${Math.random().toString(36).slice(2, 6)}`;
     const now = new Date().toISOString();
     const saved: WeddingInvitation = {
       ...inv,
@@ -407,7 +407,7 @@ export const App: React.FC = () => {
           <p>{publicError || 'Đường dẫn này chưa được xuất bản.'}</p>
           <button type="button" className="btn btn-primary" onClick={() => navigateTo('/')}>
             <ArrowLeft size={16} />
-            <span>Về xưởng tạo thiệp HỶ NHẬT</span>
+            <span>Về Thiệp Cưới Dophin</span>
           </button>
         </main>
       );
@@ -514,7 +514,7 @@ export const App: React.FC = () => {
 
         <button type="button" className="public-back-chip" onClick={() => navigateTo('/')}>
           <Palette size={12} />
-          <span>HỶ NHẬT</span>
+          <span>DOPHIN</span>
         </button>
       </main>
     );
@@ -526,11 +526,11 @@ export const App: React.FC = () => {
       <header className="atelier-topbar">
         <div className="brand-lockup">
           <span className="brand-seal" aria-hidden="true">
-            HỶ
+            DP
           </span>
           <div>
-            <div className="brand-name">HỶ NHẬT</div>
-            <div className="brand-sub">Xưởng Thiệp Cưới &amp; Âm Thanh</div>
+            <div className="brand-name">DOPHIN</div>
+            <div className="brand-sub">Thiệp Cưới Dophin • Studio &amp; Nhạc</div>
           </div>
         </div>
 

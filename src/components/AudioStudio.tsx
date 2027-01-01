@@ -56,7 +56,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
     music.sourceType === 'uploaded' ? 'uploaded' : 'sample'
   );
   const [trackTitle, setTrackTitle] = useState(music.title || 'Khúc Dạo Đầu Ngày Chung Đôi');
-  const [trackArtist, setTrackArtist] = useState(music.artist || 'Hỷ Nhật Acoustic Ensemble');
+  const [trackArtist, setTrackArtist] = useState(music.artist || 'Dophin Acoustic Ensemble');
 
   const [trimStart, setTrimStart] = useState(music.trimStart || 0);
   const [trimEnd, setTrimEnd] = useState(music.trimEnd || 24);
@@ -310,7 +310,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
       onApplyMusic({
         enabled: true,
         title: trackTitle.trim() || 'Nhạc cưới',
-        artist: trackArtist.trim() || 'Hỷ Nhật Studio',
+        artist: trackArtist.trim() || 'Dophin Studio',
         audioUrl: persistedUrl,
         duration: Number(rendered.duration.toFixed(2)),
         originalDuration: Number(audioBuffer.duration.toFixed(2)),
@@ -382,7 +382,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
       <div className="audio-studio-inner">
         <header className="audio-studio-header">
           <div>
-            <p className="eyebrow-text">PHÒNG THU &amp; CẮT NHẠC HỶ NHẬT</p>
+            <p className="eyebrow-text">PHÒNG THU &amp; CẮT NHẠC DOPHIN</p>
             <h1 className="audio-studio-title">Tải nhạc lên, cắt đoạn điệp khúc &amp; xử lý êm ái</h1>
             <p className="audio-studio-subtitle">
               Chọn bản nhạc kỷ niệm của hai bạn (MP3, WAV, M4A, OGG), kéo thả chính xác từng phần mười giây và thêm hiệu ứng vào êm – kết mượt trực tiếp trên trình duyệt.

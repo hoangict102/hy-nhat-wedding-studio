@@ -1,12 +1,12 @@
 import type { GuestWish, RsvpEntry } from '../types/invitation';
 
-export const GOOGLE_APPS_SCRIPT_TEMPLATE = `// HỶ NHẬT — Tự động lưu Xác Nhận Tham Dự (RSVP) & Lời Chúc vào Google Sheet
+export const GOOGLE_APPS_SCRIPT_TEMPLATE = `// Thiệp Cưới Dophin — Tự động lưu Xác Nhận Tham Dự (RSVP) & Lời Chúc vào Google Sheet
 // Bước 1: Mở Google Sheet mới -> Tiện ích mở rộng -> Apps Script
 // Bước 2: Xóa mã cũ, dán đoạn mã này vào và bấm Lưu
 // Bước 3: Bấm Triển khai (Deploy) -> Tùy chọn triển khai mới -> Ứng dụng web (Web app)
 //         - Thực thi với tư cách: Tôi (Me)
 //         - Ai có quyền truy cập: Bất kỳ ai (Anyone)
-// Bước 4: Sao chép URL Web App (/exec) và dán vào mục "Lưu Đám Mây" trong HỶ NHẬT!
+// Bước 4: Sao chép URL Web App (/exec) và dán vào mục "Lưu Đám Mây" trong Thiệp Cưới Dophin!
 
 function ensureSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -160,7 +160,7 @@ export function exportRsvpsToCsv(rsvps: RsvpEntry[], coupleLabel: string): void 
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .toLowerCase();
   a.href = url;
-  a.download = `danh-sach-khach-rsvp-${safe || 'hy-nhat'}.csv`;
+  a.download = `thiep-cuoi-dophin-rsvp-${safe || 'dophin'}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
