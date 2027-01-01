@@ -5,6 +5,7 @@ import {
   Cloud,
   Copy,
   Download,
+  ExternalLink,
   Heart,
   MessageCircleHeart,
   Phone,
@@ -382,6 +383,16 @@ export const GuestResponsesModal: React.FC<GuestResponsesModalProps> = ({
             </label>
 
             <div className="cloud-sync-actions">
+              <a
+                href="https://docs.google.com/spreadsheets/d/1TPUO4O_mv3cHusJJ_kxwiwfCiT2KMAFcqjZBlmYtnns/edit"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary btn-sm"
+              >
+                <ExternalLink size={14} />
+                <span>Mở Google Sheet Dophin đã tạo sẵn</span>
+              </a>
+
               <button
                 type="button"
                 id="copy-apps-script-btn"
@@ -404,7 +415,7 @@ export const GuestResponsesModal: React.FC<GuestResponsesModalProps> = ({
             </div>
 
             <ol className="cloud-guide-steps">
-              <li>Tạo 1 file <strong>Google Sheet</strong> mới trên Google Drive của bạn.</li>
+              <li>Bấm <strong>Mở Google Sheet Dophin đã tạo sẵn</strong> (đã có đủ 3 tab <code>RSVP</code>, <code>LoiChuc</code>, <code>TongQuan</code>).</li>
               <li>Chọn menu <strong>Tiện ích mở rộng → Apps Script</strong>, xóa mã cũ rồi dán đoạn mã vừa sao chép vào và bấm Lưu.</li>
               <li>Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web</strong>, chọn quyền truy cập <strong>Bất kỳ ai (Anyone)</strong> rồi sao chép URL <code>/exec</code> dán vào ô phía trên và bấm <strong>Xuất bản</strong> lại thiệp!</li>
             </ol>
