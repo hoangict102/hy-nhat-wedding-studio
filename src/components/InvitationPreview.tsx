@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { encodeWavBuffer } from '../audio/audioEngine';
 import { synthesizeSampleMelody } from '../audio/sampleMelodies';
-import { WEDDING_THEMES } from '../data/themes';
+import { normalizePhotoFrame, WEDDING_THEMES } from '../data/themes';
 import type { GuestWish, WeddingInvitation } from '../types/invitation';
 import { formatVietnameseDate } from '../utils/imageUtils';
 import { buildVietQrPayload, generateQrDataUrl } from '../utils/qrUtils';
@@ -69,16 +69,16 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
   const dateInfo = useMemo(() => formatVietnameseDate(invitation.eventDate), [invitation.eventDate]);
 
-  const photoFrame = invitation.photoFrame || theme.defaultFrame;
+  const photoFrame = normalizePhotoFrame(invitation.photoFrame, theme.defaultFrame);
   const photoEffect = invitation.photoEffect || theme.defaultPhotoEffect;
   const photoFilter = invitation.photoFilter || theme.defaultPhotoFilter;
   const galleryLayout = invitation.galleryLayout || theme.defaultGalleryLayout;
   const openingAnimation = invitation.openingAnimation || theme.defaultOpening;
   const closingEffect = invitation.closingEffect || theme.defaultClosing;
+  const autoScrollEnabled = invitation.autoScrollOnOpen !== false;
   const atmosphere =
     invitation.atmosphere || (invitation.petalsEnabled ? theme.defaultAtmosphere : 'none');
 
-  // Support ?guest=Gia+đình+Anh+Tuấn query parameter on shared links
   const guestLabel = useMemo(() => {
     try {
       const urlGuest = new URLSearchParams(window.location.search).get('guest');
@@ -90,15 +90,20 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   }, [invitation.guestSalutation]);
 
   const isHeritageTheme =
-    theme.id === 'nhat-binh-do' || theme.id === 'song-hy-do' || theme.id === 'lua-son';
+    theme.id === 'nhat-binh-do' ||
+    theme.id === 'song-hy-do' ||
+    theme.id === 'song-phung-hoang-gia' ||
+    theme.id === 'vu-quy-ao-dai' ||
+    theme.id === 'lua-son';
 
   const canvasRootRef = useRef<HTMLDivElement | null>(null);
+  const autoScrollTimerRef = useRef<number | null>(null);
   const [isSealed, setIsSealed] = useState(startSealed && invitation.envelopeEnabled);
   const [isOpening, setIsOpening] = useState(false);
   const [autoScrolling, setAutoScrolling] = useState(false);
   const [localReplayCount, setLocalReplayCount] = useState(0);
 
-  // Interactive 3D tilt state for tilt-float hero photo effect
+  // Interactive 3D tilt state
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   // Audio playback state
@@ -153,18 +158,18 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showGiftModal, lightboxPhoto]);
 
-  // Stop audio on unmount
+  // Clean up audio & timers on unmount
   useEffect(() => {
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      if (audioRef.current) audioRef.current.pause();
+      if (autoScrollTimerRef.current) window.clearTimeout(autoScrollTimerRef.current);
     };
   }, []);
 
-  // Re-trigger wax-seal envelope when user clicks "Thử mở phong bì"
+  // Re-trigger opening ceremony when clicking "Thử mở thiệp"
   useEffect(() => {
     if (envelopeTriggerKey > 0) {
+      if (autoScrollTimerRef.current) window.clearTimeout(autoScrollTimerRef.current);
       setIsSealed(true);
       setIsOpening(false);
       setAutoScrolling(false);
@@ -177,7 +182,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     }
   }, [envelopeTriggerKey]);
 
-  // True Scroll-Triggered Reveal Engine (works in both Studio embedded viewport & public full-page)
+  // Scroll-Triggered Reveal Engine: waits until elements enter the lower-middle of viewport so animation is clearly visible!
   useEffect(() => {
     const rootEl = canvasRootRef.current;
     if (!rootEl || isSealed) return;
@@ -187,7 +192,6 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     );
     if (targets.length === 0) return;
 
-    // Reset all targets briefly so switching theme or clicking "Phát lại hiệu ứng" visibly replays
     targets.forEach((el) => el.removeAttribute('data-revealed'));
 
     const scrollParent = isPublicView
@@ -205,8 +209,8 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       },
       {
         root: scrollParent,
-        rootMargin: '40px 0px -2% 0px',
-        threshold: 0.01,
+        rootMargin: '0px 0px -12% 0px',
+        threshold: 0.1,
       }
     );
 
@@ -229,45 +233,53 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     invitation.story.length,
   ]);
 
-  // Smooth auto-scroll feature
+  // Gentle cinematic auto-scroll (starts automatically after opening, pauses immediately on manual touch/wheel!)
   useEffect(() => {
-    if (!autoScrolling || isSealed) return;
+    if (!autoScrolling || isSealed || showGiftModal || Boolean(lightboxPhoto)) return;
     let rafId = 0;
     const scrollTarget: HTMLElement | Window = isPublicView
       ? window
       : (canvasRootRef.current?.closest('.preview-viewport-scroll') as HTMLElement | null) ||
         window;
 
+    let acc = 0;
     const step = () => {
-      if (scrollTarget === window) {
-        const maxY = document.documentElement.scrollHeight - window.innerHeight;
-        if (window.scrollY >= maxY - 2) {
-          setAutoScrolling(false);
-          return;
+      acc += 0.65;
+      const move = Math.floor(acc);
+      if (move >= 1) {
+        acc -= move;
+        if (scrollTarget === window) {
+          const maxY = document.documentElement.scrollHeight - window.innerHeight;
+          if (window.scrollY >= maxY - 2) {
+            setAutoScrolling(false);
+            return;
+          }
+          window.scrollBy(0, move);
+        } else {
+          const el = scrollTarget as HTMLElement;
+          if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+            setAutoScrolling(false);
+            return;
+          }
+          el.scrollTop += move;
         }
-        window.scrollBy(0, 0.85);
-      } else {
-        const el = scrollTarget as HTMLElement;
-        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
-          setAutoScrolling(false);
-          return;
-        }
-        el.scrollTop += 0.85;
       }
       rafId = requestAnimationFrame(step);
     };
 
-    const stopOnUserWheel = () => setAutoScrolling(false);
-    window.addEventListener('wheel', stopOnUserWheel, { passive: true });
-    window.addEventListener('touchstart', stopOnUserWheel, { passive: true });
+    const stopOnManualScroll = () => setAutoScrolling(false);
+    window.addEventListener('wheel', stopOnManualScroll, { passive: true });
+    window.addEventListener('touchstart', stopOnManualScroll, { passive: true });
+    window.addEventListener('pointerdown', stopOnManualScroll, { passive: true });
     rafId = requestAnimationFrame(step);
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('wheel', stopOnUserWheel);
-      window.removeEventListener('touchstart', stopOnUserWheel);
+      window.removeEventListener('wheel', stopOnManualScroll);
+      window.removeEventListener('touchstart', stopOnManualScroll);
+      window.removeEventListener('pointerdown', stopOnManualScroll);
     };
-  }, [autoScrolling, isSealed, isPublicView]);
+  }, [autoScrolling, isSealed, isPublicView, showGiftModal, lightboxPhoto]);
 
   // Countdown timer tick
   useEffect(() => {
@@ -402,7 +414,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       setIsSealed(false);
       setIsOpening(false);
       setLocalReplayCount((c) => c + 1);
-    }, 1250);
+      // Automatically start smooth scrolling after hero entrance finishes (manual swipe pauses it anytime!)
+      if (autoScrollEnabled) {
+        if (autoScrollTimerRef.current) window.clearTimeout(autoScrollTimerRef.current);
+        autoScrollTimerRef.current = window.setTimeout(() => {
+          setAutoScrolling(true);
+        }, 2200);
+      }
+    }, 2050);
   };
 
   const copyText = async (text: string, key: string) => {
@@ -471,6 +490,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   };
 
   const handleScrollToTop = () => {
+    setAutoScrolling(false);
     if (isPublicView) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
@@ -505,7 +525,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const renderHeroPhotoElement = () => (
     <div
       key={`${animKey}-${photoFrame}-${photoEffect}-${photoFilter}`}
-      className={`hero-photo-shell frame-${photoFrame} fx-${photoEffect}`}
+      className={`hero-photo-shell frame-${photoFrame} fx-${photoEffect} hero-photo-enter`}
       onPointerMove={handleHeroPointerMove}
       onPointerLeave={handleHeroPointerLeave}
       style={
@@ -522,51 +542,15 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         })
       }
     >
-      {photoFrame === 'scroll-banner' && (
-        <>
-          <span className="scroll-rod top-rod" aria-hidden="true" />
-          <span className="scroll-rod bottom-rod" aria-hidden="true" />
-        </>
-      )}
-
-      {photoFrame === 'polaroid' && <span className="hero-washi-tape" aria-hidden="true" />}
-
-      {photoFrame === 'postage-stamp' && (
-        <div className="postmark-seal" aria-hidden="true">
-          <span>HỶ NHẬT</span>
-          <strong>
-            {dateInfo.day}.{dateInfo.month}
-          </strong>
-          <span>{dateInfo.year}</span>
+      {photoFrame === 'split-diptych' && (
+        <div className="diptych-side-rail mono" aria-hidden="true">
+          <span>
+            {dateInfo.day}.{dateInfo.month}.{dateInfo.year}
+          </span>
+          <i />
+          <span>{initials}</span>
         </div>
       )}
-
-      {photoFrame === 'oval' && (
-        <svg className="cameo-floral-ring" viewBox="0 0 260 320" aria-hidden="true">
-          <ellipse
-            cx="130"
-            cy="160"
-            rx="124"
-            ry="154"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            strokeDasharray="3 5"
-          />
-          <circle cx="130" cy="6" r="3" fill="currentColor" />
-          <circle cx="130" cy="314" r="3" fill="currentColor" />
-        </svg>
-      )}
-
-      {(theme.heroLayout === 'indochine-frame' || photoFrame === 'artdeco-notched') &&
-        photoFrame !== 'full-bleed' && (
-          <>
-            <span className="indochine-corner tl" aria-hidden="true" />
-            <span className="indochine-corner tr" aria-hidden="true" />
-            <span className="indochine-corner bl" aria-hidden="true" />
-            <span className="indochine-corner br" aria-hidden="true" />
-          </>
-        )}
 
       <div className="hero-photo-inner photo-stage-box">
         <img
@@ -574,14 +558,11 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           alt={`${invitation.groomName} và ${invitation.brideName}`}
           className={`hero-photo-img flt-${photoFilter}`}
         />
-        {photoFrame === 'greenhouse-dome' && (
-          <span className="greenhouse-mullions" aria-hidden="true" />
-        )}
         <span className="photo-fx-sheen" aria-hidden="true" />
         {photoEffect === 'polaroid-sway' && <span className="film-grain-overlay" aria-hidden="true" />}
       </div>
 
-      {photoFrame === 'polaroid' && (
+      {photoFrame === 'polaroid-minimal' && (
         <div className="hero-polaroid-caption">
           <span>
             {invitation.groomShort} &amp; {invitation.brideShort}

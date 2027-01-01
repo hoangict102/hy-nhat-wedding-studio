@@ -5920,3 +5920,696 @@ img {
   flex-wrap: wrap;
   margin-top: 20px;
 }
+
+/* ==========================================================================
+   V6 UPGRADE: 8 LUXURY EDITORIAL PHOTO FRAMES, SLOWER POETIC OPENING & HERO,
+   CLEARLY VISIBLE LOWER SCROLL ANIMATIONS, COMPACT MOBILE PREVIEW-ON-TOP
+   SPLIT-VIEW STUDIO, AND IPHONE SAFE-AREA FIX
+   ========================================================================== */
+
+/* 1. iPhone & Mobile Safe-Area Fix (Guaranteed above Song Hỷ & all hero layouts) */
+.invitation-canvas.is-public-page .inv-hero {
+  padding-top: max(76px, calc(env(safe-area-inset-top, 0px) + 56px)) !important;
+}
+
+.invitation-canvas.is-public-page .hero-layout-magazine {
+  padding-top: 0 !important;
+}
+
+.invitation-canvas.is-public-page .hero-layout-indochine {
+  padding-top: 0 !important;
+}
+
+.invitation-canvas.is-public-page .indochine-banner {
+  padding-top: max(68px, calc(env(safe-area-inset-top, 0px) + 46px)) !important;
+}
+
+.invitation-canvas.is-public-page .inv-music-pill {
+  top: max(14px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+}
+
+/* Auto-scroll active pulse & tidy pill */
+.inv-autoscroll-btn.is-active {
+  background: var(--inv-accent);
+  color: #fffaf5;
+  border-color: var(--inv-accent);
+  box-shadow: 0 0 0 3px var(--inv-accent-soft);
+}
+
+/* 2. 8 REFINED LUXURY EDITORIAL PHOTO FRAMES (Zero chunky borders / tacky clip-paths) */
+.hero-photo-frame {
+  position: relative;
+  margin: 0 auto 22px;
+  cursor: pointer;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+}
+
+.hero-photo-frame .hero-photo-inner {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+}
+
+.hero-photo-frame .hero-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+/* Remove extra clunky wrapper borders on Song Hỷ when using refined frames */
+.songhy-arch-outer {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  max-width: 100% !important;
+}
+
+/* Frame 1: Full-Bleed Soft Gradient (Tràn Viền Tạp Chí) */
+.frame-full-bleed {
+  width: calc(100% + 44px);
+  max-width: none !important;
+  margin: 0 -22px 24px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.frame-full-bleed .hero-photo-inner {
+  aspect-ratio: 4 / 5;
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+.frame-full-bleed .hero-photo-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 64%,
+    var(--inv-bg) 100%
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Frame 2: Hairline Arch (Vòm Tơ Mảnh) */
+.frame-hairline-arch {
+  max-width: 288px;
+  padding: 6px;
+  border-radius: 168px 168px 10px 10px;
+  background: transparent;
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 22px 48px rgba(18, 14, 10, 0.13);
+}
+
+.frame-hairline-arch .hero-photo-inner {
+  border-radius: 162px 162px 6px 6px;
+}
+
+/* Frame 3: Floating Editorial (Không Khung Sang Trọng) */
+.frame-floating-editorial {
+  max-width: 306px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  box-shadow:
+    0 24px 54px rgba(16, 13, 10, 0.18),
+    0 4px 14px rgba(16, 13, 10, 0.08);
+}
+
+.frame-floating-editorial .hero-photo-inner {
+  border-radius: 12px;
+}
+
+/* Frame 4: Double Hairline (Chỉ Kép Haute Couture) */
+.frame-double-hairline {
+  max-width: 294px;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid var(--inv-border);
+  border-radius: 4px;
+  box-shadow: 0 18px 42px rgba(18, 14, 10, 0.11);
+}
+
+.frame-double-hairline .hero-photo-inner {
+  border: 1px solid var(--inv-gold);
+  border-radius: 2px;
+}
+
+/* Frame 5: Soft Fade Vignette (Mờ Viền Hoà Nền Giấy) */
+.frame-soft-fade-vignette {
+  max-width: 320px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.frame-soft-fade-vignette .hero-photo-inner {
+  border-radius: 18px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000000 11%,
+    #000000 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000000 11%,
+    #000000 84%,
+    transparent 100%
+  );
+}
+
+/* Frame 6: Polaroid Minimal (Ảnh In Fine-Art Giấy Mỹ Thuật — Không Băng Keo Giả) */
+.frame-polaroid-minimal {
+  max-width: 290px;
+  padding: 10px 10px 14px;
+  background: #fdfbf7;
+  border: 1px solid rgba(90, 74, 58, 0.12);
+  border-radius: 4px;
+  box-shadow:
+    0 20px 44px rgba(24, 18, 14, 0.14),
+    0 2px 6px rgba(24, 18, 14, 0.06);
+  color: #2b231d;
+}
+
+.frame-polaroid-minimal .hero-photo-inner {
+  aspect-ratio: 4 / 5;
+  border-radius: 2px;
+}
+
+.frame-polaroid-minimal .hero-polaroid-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 4px 2px;
+  font-family: var(--font-script);
+  font-size: 18px;
+  color: #2b231d;
+}
+
+.frame-polaroid-minimal .hero-polaroid-caption small {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #7c6b5d;
+}
+
+/* Frame 7: Oval Atelier (Khung Oval Mảnh Tối Giản) */
+.frame-oval-atelier {
+  max-width: 274px;
+  padding: 7px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 20px 48px rgba(18, 14, 10, 0.14);
+}
+
+.frame-oval-atelier .hero-photo-inner {
+  aspect-ratio: 3 / 4.2;
+  border-radius: 999px;
+}
+
+/* Frame 8: Split Diptych (Bố Cục Tạp Chí Kèm Dải Ngày Dọc) */
+.frame-split-diptych {
+  max-width: 316px;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.frame-split-diptych .diptych-side-rail {
+  width: 26px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--inv-gold);
+  border-right: 1px solid var(--inv-border);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  white-space: nowrap;
+}
+
+.frame-split-diptych .diptych-side-rail i {
+  display: block;
+  inline-size: 44px;
+  block-size: 1px;
+  background: var(--inv-border);
+}
+
+.frame-split-diptych .hero-photo-inner {
+  flex: 1;
+  border-radius: 6px;
+  box-shadow: 0 20px 44px rgba(18, 14, 10, 0.16);
+}
+
+/* 3. SLOWER, MORE SERENE OPENING CEREMONY (~2.0s) & HERO ENTRANCE */
+.envelope-overlay {
+  transition:
+    opacity 1.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.95s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.split-panel {
+  transition: transform 2.05s cubic-bezier(0.65, 0, 0.35, 1) !important;
+}
+
+.split-center-medallion {
+  transition: opacity 1.1s ease, transform 1.25s ease !important;
+}
+
+.card-mode-wax-envelope .envelope-flap-top {
+  transition: transform 1.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.opening-mode-wax-envelope.is-opening .card-mode-wax-envelope {
+  transition: transform 1.75s ease 0.28s !important;
+}
+
+.card-mode-book-flip {
+  transition:
+    transform 2.0s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.75s ease !important;
+}
+
+.iris-bloom-ring {
+  transition:
+    transform 1.95s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 1.75s ease !important;
+}
+
+.opening-mode-iris-bloom.is-opening .envelope-card {
+  transition: all 1.85s ease !important;
+}
+
+@keyframes heroPhotoSlowAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.95);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.hero-photo-enter {
+  animation: heroPhotoSlowAppear 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+.hero-delay-1 {
+  animation-delay: 0.42s !important;
+}
+
+.hero-delay-2 {
+  animation-delay: 0.88s !important;
+}
+
+.hero-delay-3 {
+  animation-delay: 1.32s !important;
+}
+
+[data-text-anim] .hero-text-enter,
+[data-text-anim] [data-text-reveal][data-revealed='true'] {
+  animation-duration: 1.9s !important;
+}
+
+/* 4. CLEARLY VISIBLE LOWER SCROLL ANIMATIONS & CLOSING FINALE */
+[data-scroll-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 48px, 0) scale(0.94);
+  filter: blur(4px);
+  transition:
+    opacity 1.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.65s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.5s ease !important;
+  will-change: opacity, transform;
+}
+
+[data-scroll-anim='imperial-unfold'] [data-scroll-reveal] {
+  transform: translate3d(0, 44px, 0) scaleY(0.9);
+}
+
+[data-scroll-anim='editorial-curtain'] [data-scroll-reveal] {
+  transform: translate3d(0, 52px, 0);
+}
+
+[data-scroll-anim='botanical-drift'] [data-scroll-reveal] {
+  transform: translate3d(-24px, 40px, 0) scale(0.95);
+}
+
+[data-scroll-anim='film-slide'] [data-scroll-reveal] {
+  transform: translate3d(28px, 36px, 0) scale(0.95);
+}
+
+[data-scroll-anim='petal-float'] [data-scroll-reveal] {
+  transform: translate3d(0, 46px, 0) rotate(-1.2deg) scale(0.94);
+}
+
+[data-scroll-anim='nocturne-shimmer'] [data-scroll-reveal] {
+  transform: translate3d(0, 44px, 0) scale(0.93);
+}
+
+[data-scroll-reveal][data-revealed='true'] {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg) !important;
+  filter: blur(0) !important;
+}
+
+.closing-particle {
+  font-size: 19px !important;
+  animation-duration: 4.4s !important;
+}
+
+@keyframes closingFloatBurstV6 {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0) scale(0.55) rotate(0deg);
+  }
+  20% {
+    opacity: 0.96;
+  }
+  78% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--p-dx, 18px), var(--p-dy, -110px), 0) scale(1.22) rotate(170deg);
+  }
+}
+
+.closing-finale .closing-particle {
+  animation-name: closingFloatBurstV6;
+}
+
+/* 5. COMPACT EDITOR CARDS, 3-PART SEGMENTED BAR & SHARE NOTE */
+.compact-stack {
+  gap: 14px;
+}
+
+.theme-picker-grid.is-compact {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.theme-card.is-compact-card {
+  padding: 9px 10px;
+  border-radius: 11px;
+  gap: 2px;
+}
+
+.theme-card.is-compact-card .theme-card-top {
+  margin-bottom: 3px;
+}
+
+.theme-card.is-compact-card strong {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+.theme-card.is-compact-card small {
+  font-size: 10.5px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.segmented-inline.segmented-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--paper-warm);
+  border: 1px solid var(--border);
+}
+
+.segmented-inline.segmented-3 button {
+  padding: 7px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.share-media-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdf6ea;
+  border: 1px solid rgba(182, 134, 62, 0.34);
+  color: #6b4e24;
+  font-size: 12px;
+  line-height: 1.48;
+  text-align: left;
+}
+
+/* Mobile-only expand button hidden on desktop */
+.mobile-expand-preview-btn {
+  display: none;
+}
+
+/* 6. MOBILE & TABLET SPLIT-SCREEN STUDIO: LIVE PREVIEW PINNED ON TOP, COMPACT CONTROLS BELOW */
+@media (max-width: 1024px) {
+  .atelier-shell {
+    height: 100dvh !important;
+    min-height: 100dvh;
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .atelier-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1;
+    min-height: 0;
+    height: calc(100dvh - 56px);
+    overflow: hidden;
+  }
+
+  .preview-stage {
+    order: -1;
+    flex: 0 0 46%;
+    min-height: 240px;
+    max-height: 52%;
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1.5px solid var(--border-strong);
+    box-shadow: 0 6px 20px rgba(24, 18, 14, 0.08);
+    z-index: 6;
+    transition: flex-basis 0.25s ease, max-height 0.25s ease;
+  }
+
+  .atelier-workspace.is-mobile-preview-expanded .preview-stage {
+    flex: 0 0 78%;
+    max-height: 80%;
+  }
+
+  .atelier-workspace.is-mobile-preview-expanded .editor-panel {
+    flex: 1 1 22%;
+  }
+
+  .mobile-expand-preview-btn {
+    display: inline-flex;
+  }
+
+  .preview-viewport-scroll {
+    flex: 1;
+    min-height: 0;
+    padding: 10px 12px 18px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .editor-panel {
+    flex: 1 1 54%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: none;
+    border-bottom: none;
+    overflow: hidden;
+  }
+
+  .editor-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 6px 8px !important;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+
+  .editor-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .editor-tab-btn {
+    flex: 0 0 auto;
+    flex-direction: row !important;
+    gap: 5px;
+    padding: 7px 11px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap;
+  }
+
+  .editor-scroll-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 12px 24px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .theme-picker-grid.is-compact {
+    max-height: none;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .atelier-topbar {
+    height: 50px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .atelier-workspace {
+    height: calc(100dvh - 50px);
+  }
+
+  .brand-seal {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .brand-name {
+    font-size: 14px;
+  }
+
+  .mode-switcher button {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+
+  .topbar-actions .btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  /* Strip fake dark phone bezel & notch on real mobile devices */
+  .preview-device-frame.is-mobile-frame {
+    width: 100% !important;
+    max-width: 430px !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+    background: transparent !important;
+    box-shadow: 0 8px 26px rgba(24, 18, 14, 0.14) !important;
+  }
+
+  .preview-device-frame.is-mobile-frame .phone-notch {
+    display: none !important;
+  }
+
+  .preview-device-frame.is-mobile-frame .invitation-canvas {
+    border-radius: 14px !important;
+  }
+
+  .preview-stage-toolbar {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+  }
+
+  .preview-music-badge {
+    min-width: 0;
+    flex: 1;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .preview-music-badge span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .preview-controls {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .preview-controls .btn-sm {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .preview-controls .device-toggle {
+    display: none !important;
+  }
+
+  .editor-group {
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+
+  .editor-group-title {
+    font-size: 13.5px !important;
+  }
+
+  .choice-card-grid {
+    gap: 6px;
+  }
+
+  .choice-card {
+    padding: 8px 9px;
+  }
+
+  .choice-card strong {
+    font-size: 12px;
+  }
+
+  .choice-card small {
+    font-size: 10.5px;
+  }
+
+  .form-grid-2 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px;
+  }
+}
+

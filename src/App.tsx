@@ -4,6 +4,8 @@ import {
   FolderOpen,
   Loader2,
   MailOpen,
+  Maximize2,
+  Minimize2,
   Monitor,
   Music,
   Palette,
@@ -18,11 +20,17 @@ import { InvitationPreview } from './components/InvitationPreview';
 import { SavedInvitationsModal, ShareModal } from './components/ShareModal';
 import { DEFAULT_INVITATION } from './data/themes';
 import type { SavedInvitationSummary, WeddingInvitation } from './types/invitation';
+import { decodeShareTokenToInvitation, encodeInvitationToShareToken } from './utils/shareCodec';
 
 type WorkspaceMode = 'studio' | 'audio';
 type PreviewDevice = 'mobile' | 'desktop';
 
 const LOCAL_STORE_KEY = 'hy_nhat_invitations_v1';
+
+interface PublicRoute {
+  kind: 'slug' | 'share';
+  value: string;
+}
 
 function readLocalStore(): Record<string, WeddingInvitation> {
   try {
@@ -33,11 +41,12 @@ function readLocalStore(): Record<string, WeddingInvitation> {
   }
 }
 
-function writeLocalStore(map: Record<string, WeddingInvitation>) {
+function writeLocalStore(map: Record<string, WeddingInvitation>): boolean {
   try {
     localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(map));
+    return true;
   } catch {
-    // ignore quota errors
+    return false;
   }
 }
 
@@ -53,15 +62,24 @@ function slugifyLocal(input: string): string {
     .slice(0, 48);
 }
 
-function getInviteSlugFromLocation(): string | null {
-  const hashMatch = window.location.hash.match(/^#\/invite\/([^/?#]+)/);
-  if (hashMatch) return decodeURIComponent(hashMatch[1]);
+function getPublicRouteFromLocation(): PublicRoute | null {
+  const hash = window.location.hash || '';
+  const shareMatch = hash.match(/^#\/s\/([^?#]+)/);
+  if (shareMatch) return { kind: 'share', value: decodeURIComponent(shareMatch[1]) };
+
+  const hashInvite = hash.match(/^#\/invite\/([^/?#]+)/);
+  if (hashInvite) return { kind: 'slug', value: decodeURIComponent(hashInvite[1]) };
+
   const pathMatch = window.location.pathname.match(/\/invite\/([^/?#]+)/);
-  return pathMatch ? decodeURIComponent(pathMatch[1]) : null;
+  if (pathMatch) return { kind: 'slug', value: decodeURIComponent(pathMatch[1]) };
+
+  return null;
 }
 
 export const App: React.FC = () => {
-  const [publicSlug, setPublicSlug] = useState<string | null>(() => getInviteSlugFromLocation());
+  const [publicRoute, setPublicRoute] = useState<PublicRoute | null>(() =>
+    getPublicRouteFromLocation()
+  );
   const [publicInvitation, setPublicInvitation] = useState<WeddingInvitation | null>(null);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState('');
@@ -71,6 +89,7 @@ export const App: React.FC = () => {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('studio');
   const [editorTab, setEditorTab] = useState<EditorTab>('style');
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('mobile');
+  const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
   const [envelopeTriggerKey, setEnvelopeTriggerKey] = useState(0);
   const [replayTriggerKey, setReplayTriggerKey] = useState(0);
 
@@ -78,12 +97,13 @@ export const App: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [sharePath, setSharePath] = useState<string | null>(null);
+  const [shareHadLocalMedia, setShareHadLocalMedia] = useState(false);
   const [showSavedModal, setShowSavedModal] = useState(false);
   const [savedList, setSavedList] = useState<SavedInvitationSummary[]>([]);
 
   // Handle browser back/forward and hash navigation
   useEffect(() => {
-    const syncRoute = () => setPublicSlug(getInviteSlugFromLocation());
+    const syncRoute = () => setPublicRoute(getPublicRouteFromLocation());
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
     return () => {
@@ -92,9 +112,9 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Load public invitation when viewing /invite/:slug or #/invite/:slug
+  // Load public invitation when viewing /invite/:slug, #/invite/:slug, or self-contained #/s/<token>
   useEffect(() => {
-    if (!publicSlug) {
+    if (!publicRoute) {
       setPublicInvitation(null);
       setPublicError('');
       return;
@@ -105,26 +125,49 @@ export const App: React.FC = () => {
       setPublicLoading(true);
       setPublicError('');
       try {
-        const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (active && data.invitation) {
-            setPublicInvitation(data.invitation);
+        if (publicRoute.kind === 'share') {
+          const decoded = await decodeShareTokenToInvitation(publicRoute.value);
+          // If creator opens their own share link on the same browser, merge local uploaded media if saved
+          const localMap = readLocalStore();
+          if (decoded.slug && localMap[decoded.slug]) {
+            const localVer = localMap[decoded.slug];
+            if (active) {
+              setPublicInvitation({
+                ...decoded,
+                heroPhoto: localVer.heroPhoto || decoded.heroPhoto,
+                gallery: localVer.gallery?.length ? localVer.gallery : decoded.gallery,
+                music: localVer.music?.audioUrl ? localVer.music : decoded.music,
+                rsvps: localVer.rsvps || decoded.rsvps,
+                wishes: localVer.wishes?.length ? localVer.wishes : decoded.wishes,
+              });
+            }
             return;
           }
+          if (active) setPublicInvitation(decoded);
+          return;
+        }
+
+        // kind === 'slug'
+        const slug = publicRoute.value;
+        try {
+          const res = await fetch(`/api/invitations/${encodeURIComponent(slug)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (active && data.invitation) {
+              setPublicInvitation(data.invitation);
+              return;
+            }
+          }
+        } catch {
+          // fall through to local store
         }
         const localMap = readLocalStore();
-        if (localMap[publicSlug]) {
-          if (active) setPublicInvitation(localMap[publicSlug]);
+        if (localMap[slug]) {
+          if (active) setPublicInvitation(localMap[slug]);
           return;
         }
         throw new Error('Không tìm thấy thiệp cưới này hoặc đường dẫn đã thay đổi.');
       } catch (err) {
-        const localMap = readLocalStore();
-        if (localMap[publicSlug]) {
-          if (active) setPublicInvitation(localMap[publicSlug]);
-          return;
-        }
         if (active) {
           setPublicError(err instanceof Error ? err.message : 'Lỗi tải thiệp cưới.');
         }
@@ -136,27 +179,27 @@ export const App: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [publicSlug]);
+  }, [publicRoute]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
     window.setTimeout(() => {
       setToastMsg((curr) => (curr === msg ? '' : curr));
-    }, 3200);
+    }, 3400);
   };
 
   const navigateTo = (target: string) => {
     if (target.startsWith('#')) {
       window.location.hash = target;
-      setPublicSlug(getInviteSlugFromLocation());
+      setPublicRoute(getPublicRouteFromLocation());
     } else if (target === '/') {
       const base = import.meta.env.BASE_URL || '/';
       window.history.pushState({}, '', base);
       window.location.hash = '';
-      setPublicSlug(null);
+      setPublicRoute(null);
     } else {
       window.history.pushState({}, '', target);
-      setPublicSlug(getInviteSlugFromLocation());
+      setPublicRoute(getPublicRouteFromLocation());
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -181,75 +224,74 @@ export const App: React.FC = () => {
       }))
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
+  const isStaticSubpath = (import.meta.env.BASE_URL || '/') !== '/';
+
   const fetchSavedList = async () => {
-    try {
-      const res = await fetch('/api/invitations');
-      if (res.ok) {
-        const data = await res.json();
-        setSavedList(data.invitations || []);
-        return;
+    if (!isStaticSubpath) {
+      try {
+        const res = await fetch('/api/invitations');
+        if (res.ok) {
+          const data = await res.json();
+          setSavedList(data.invitations || []);
+          return;
+        }
+      } catch {
+        // fall through
       }
-    } catch {
-      // fall through to local store
     }
     setSavedList(summarizeLocal(readLocalStore()));
   };
 
+  const publishStaticShareLink = async (inv: WeddingInvitation) => {
+    const localMap = readLocalStore();
+    const slug =
+      slugifyLocal(inv.slug) ||
+      `${slugifyLocal(`${inv.groomShort}-${inv.brideShort}`) || 'hy-nhat'}-${Math.random().toString(36).slice(2, 6)}`;
+    const now = new Date().toISOString();
+    const saved: WeddingInvitation = {
+      ...inv,
+      slug,
+      createdAt: localMap[slug]?.createdAt || now,
+      updatedAt: now,
+    };
+    localMap[slug] = saved;
+    writeLocalStore(localMap);
+
+    const { token, hadLocalMedia } = await encodeInvitationToShareToken(saved);
+    setInvitation(saved);
+    setShareHadLocalMedia(hadLocalMedia);
+    setSharePath(`#/s/${token}`);
+    setSavedList(summarizeLocal(localMap));
+  };
+
   const handlePublish = async () => {
     setIsSaving(true);
+    setShareHadLocalMedia(false);
     try {
-      const res = await fetch('/api/invitations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(invitation),
-      });
-      const rawText = await res.text();
-      let data: { invitation?: WeddingInvitation; sharePath?: string; error?: string } = {};
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        data = {};
+      if (!isStaticSubpath) {
+        const res = await fetch('/api/invitations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(invitation),
+        });
+        const rawText = await res.text();
+        let data: { invitation?: WeddingInvitation; sharePath?: string; error?: string } = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          data = {};
+        }
+        if (res.ok && data.invitation && data.sharePath) {
+          setInvitation(data.invitation);
+          setSharePath(data.sharePath);
+          void fetchSavedList();
+          return;
+        }
       }
-      if (res.ok && data.invitation && data.sharePath) {
-        setInvitation(data.invitation);
-        setSharePath(data.sharePath);
-        void fetchSavedList();
-        return;
-      }
-      // Static-hosting fallback (e.g., GitHub Pages)
-      const localMap = readLocalStore();
-      const slug =
-        slugifyLocal(invitation.slug) ||
-        `${slugifyLocal(`${invitation.groomShort}-${invitation.brideShort}`) || 'hy-nhat'}-${Math.random().toString(36).slice(2, 6)}`;
-      const now = new Date().toISOString();
-      const saved: WeddingInvitation = {
-        ...invitation,
-        slug,
-        createdAt: localMap[slug]?.createdAt || now,
-        updatedAt: now,
-      };
-      localMap[slug] = saved;
-      writeLocalStore(localMap);
-      setInvitation(saved);
-      setSharePath(`#/invite/${slug}`);
-      setSavedList(summarizeLocal(localMap));
+      // Static-hosting self-contained share link (works on ANY friend's phone!)
+      await publishStaticShareLink(invitation);
     } catch {
-      const localMap = readLocalStore();
-      const slug =
-        slugifyLocal(invitation.slug) ||
-        `${slugifyLocal(`${invitation.groomShort}-${invitation.brideShort}`) || 'hy-nhat'}-${Math.random().toString(36).slice(2, 6)}`;
-      const now = new Date().toISOString();
-      const saved: WeddingInvitation = {
-        ...invitation,
-        slug,
-        createdAt: localMap[slug]?.createdAt || now,
-        updatedAt: now,
-      };
-      localMap[slug] = saved;
-      writeLocalStore(localMap);
-      setInvitation(saved);
-      setSharePath(`#/invite/${slug}`);
-      setSavedList(summarizeLocal(localMap));
+      await publishStaticShareLink(invitation);
     } finally {
       setIsSaving(false);
     }
@@ -300,8 +342,8 @@ export const App: React.FC = () => {
     showToast('Đã xóa thiệp khỏi danh sách.');
   };
 
-  // --- PUBLIC GUEST INVITATION ROUTE (/invite/:slug or #/invite/:slug) ---
-  if (publicSlug) {
+  // --- PUBLIC GUEST INVITATION ROUTE (/invite/:slug, #/invite/:slug, OR #/s/<token>) ---
+  if (publicRoute) {
     if (publicLoading) {
       return (
         <main className="public-state-screen">
@@ -324,6 +366,8 @@ export const App: React.FC = () => {
       );
     }
 
+    const activeSlug = publicInvitation.slug || (publicRoute.kind === 'slug' ? publicRoute.value : '');
+
     return (
       <main className="public-invite-shell">
         <InvitationPreview
@@ -331,60 +375,71 @@ export const App: React.FC = () => {
           isPublicView
           startSealed={publicInvitation.envelopeEnabled}
           onSubmitRsvp={async (rsvp) => {
-            try {
-              const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}/rsvp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(rsvp),
-              });
-              if (res.ok) {
-                const data = await res.json();
-                setPublicInvitation((prev) =>
-                  prev ? { ...prev, rsvps: [data.rsvp, ...(prev.rsvps || [])] } : prev
-                );
-                return;
+            if (activeSlug) {
+              try {
+                const res = await fetch(`/api/invitations/${encodeURIComponent(activeSlug)}/rsvp`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(rsvp),
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  setPublicInvitation((prev) =>
+                    prev ? { ...prev, rsvps: [data.rsvp, ...(prev.rsvps || [])] } : prev
+                  );
+                  return;
+                }
+              } catch {
+                // fallback
               }
-            } catch {
-              // fallback to localStorage
             }
             const entry = {
               id: `rsvp-${Date.now()}`,
               ...rsvp,
               createdAt: new Date().toISOString(),
             };
-            const localMap = readLocalStore();
-            if (localMap[publicSlug]) {
-              localMap[publicSlug].rsvps = [entry, ...(localMap[publicSlug].rsvps || [])];
-              writeLocalStore(localMap);
+            if (activeSlug) {
+              const localMap = readLocalStore();
+              if (localMap[activeSlug]) {
+                localMap[activeSlug].rsvps = [entry, ...(localMap[activeSlug].rsvps || [])];
+                writeLocalStore(localMap);
+              }
             }
             setPublicInvitation((prev) =>
               prev ? { ...prev, rsvps: [entry, ...(prev.rsvps || [])] } : prev
             );
           }}
           onAddWish={async (wish) => {
-            try {
-              const res = await fetch(`/api/invitations/${encodeURIComponent(publicSlug)}/wishes`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(wish),
-              });
-              if (res.ok) {
-                const data = await res.json();
-                setPublicInvitation((prev) => (prev ? { ...prev, wishes: data.wishes } : prev));
-                return;
+            if (activeSlug) {
+              try {
+                const res = await fetch(
+                  `/api/invitations/${encodeURIComponent(activeSlug)}/wishes`,
+                  {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(wish),
+                  }
+                );
+                if (res.ok) {
+                  const data = await res.json();
+                  setPublicInvitation((prev) => (prev ? { ...prev, wishes: data.wishes } : prev));
+                  return;
+                }
+              } catch {
+                // fallback
               }
-            } catch {
-              // fallback to localStorage
             }
             const entry = {
               id: `wish-${Date.now()}`,
               ...wish,
               createdAt: new Date().toISOString(),
             };
-            const localMap = readLocalStore();
-            if (localMap[publicSlug]) {
-              localMap[publicSlug].wishes = [entry, ...(localMap[publicSlug].wishes || [])];
-              writeLocalStore(localMap);
+            if (activeSlug) {
+              const localMap = readLocalStore();
+              if (localMap[activeSlug]) {
+                localMap[activeSlug].wishes = [entry, ...(localMap[activeSlug].wishes || [])];
+                writeLocalStore(localMap);
+              }
             }
             setPublicInvitation((prev) =>
               prev ? { ...prev, wishes: [entry, ...(prev.wishes || [])] } : prev
@@ -392,13 +447,9 @@ export const App: React.FC = () => {
           }}
         />
 
-        <button
-          type="button"
-          className="public-back-chip"
-          onClick={() => navigateTo('/')}
-        >
-          <Palette size={13} />
-          <span>Tạo thiệp với HỶ NHẬT</span>
+        <button type="button" className="public-back-chip" onClick={() => navigateTo('/')}>
+          <Palette size={12} />
+          <span>HỶ NHẬT</span>
         </button>
       </main>
     );
@@ -464,7 +515,7 @@ export const App: React.FC = () => {
             disabled={isSaving}
           >
             {isSaving ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
-            <span>{isSaving ? 'Đang lưu...' : 'Lưu & Xuất bản'}</span>
+            <span>{isSaving ? 'Đang tạo link...' : 'Lưu & Xuất bản'}</span>
           </button>
         </div>
       </header>
@@ -487,7 +538,11 @@ export const App: React.FC = () => {
           />
         </main>
       ) : (
-        <main className="atelier-workspace">
+        <main
+          className={`atelier-workspace ${
+            mobilePreviewExpanded ? 'is-mobile-preview-expanded' : ''
+          }`}
+        >
           <EditorPanel
             invitation={invitation}
             activeTab={editorTab}
@@ -527,17 +582,29 @@ export const App: React.FC = () => {
                   title="Phát lại toàn bộ hiệu ứng chữ và chuyển động cuộn của mẫu thiệp này"
                 >
                   <RotateCcw size={14} />
-                  <span>Phát lại hiệu ứng</span>
+                  <span className="hide-sm">Phát lại hiệu ứng</span>
                 </button>
 
                 <button
                   type="button"
+                  id="test-open-ceremony-btn"
                   className="btn btn-ghost btn-sm"
                   onClick={() => setEnvelopeTriggerKey((k) => k + 1)}
-                  title="Xem thử hiệu ứng chạm dấu sáp mở phong bì"
+                  title="Xem thử hiệu ứng mở thiệp"
                 >
                   <MailOpen size={14} />
-                  <span>Thử mở phong bì</span>
+                  <span>Mở thiệp</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="mobile-expand-preview-btn"
+                  className="btn btn-ghost btn-sm mobile-expand-preview-btn"
+                  onClick={() => setMobilePreviewExpanded((v) => !v)}
+                  title={mobilePreviewExpanded ? 'Thu gọn bản xem thử' : 'Mở rộng bản xem thử'}
+                >
+                  {mobilePreviewExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  <span>{mobilePreviewExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
                 </button>
 
                 <div className="device-toggle" role="group" aria-label="Khung xem trước">
@@ -607,6 +674,7 @@ export const App: React.FC = () => {
         <ShareModal
           sharePath={sharePath}
           coupleLabel={`${invitation.groomShort} & ${invitation.brideShort}`}
+          hadLocalMedia={shareHadLocalMedia}
           onClose={() => setSharePath(null)}
           onOpenPublic={(path) => {
             setSharePath(null);
@@ -621,10 +689,20 @@ export const App: React.FC = () => {
           onClose={() => setShowSavedModal(false)}
           onLoad={(slug) => void handleLoadSaved(slug)}
           onDelete={(slug) => void handleDeleteSaved(slug)}
-          onOpenPublic={(slug) => {
+          onOpenPublic={async (slug) => {
             setShowSavedModal(false);
             const isSubpath = (import.meta.env.BASE_URL || '/') !== '/';
-            navigateTo(isSubpath ? `#/invite/${slug}` : `/invite/${slug}`);
+            if (isSubpath) {
+              const localMap = readLocalStore();
+              if (localMap[slug]) {
+                const { token } = await encodeInvitationToShareToken(localMap[slug]);
+                navigateTo(`#/s/${token}`);
+                return;
+              }
+              navigateTo(`#/invite/${slug}`);
+            } else {
+              navigateTo(`/invite/${slug}`);
+            }
           }}
         />
       )}

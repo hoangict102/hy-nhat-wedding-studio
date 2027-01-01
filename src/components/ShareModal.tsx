@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, ExternalLink, FolderOpen, Music, Trash2, Users, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, FolderOpen, Info, Music, Trash2, Users, X } from 'lucide-react';
 import type { SavedInvitationSummary } from '../types/invitation';
 import { generateQrDataUrl } from '../utils/qrUtils';
 
 interface ShareModalProps {
   sharePath: string;
   coupleLabel: string;
+  hadLocalMedia?: boolean;
   onClose: () => void;
   onOpenPublic: (path: string) => void;
 }
@@ -14,6 +15,7 @@ interface ShareModalProps {
 export const ShareModal: React.FC<ShareModalProps> = ({
   sharePath,
   coupleLabel,
+  hadLocalMedia = false,
   onClose,
   onOpenPublic,
 }) => {
@@ -24,7 +26,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    void generateQrDataUrl(fullUrl, '#8E292B').then(setQrUrl);
+    void generateQrDataUrl(fullUrl, '#8E292B').then(setQrUrl).catch(() => setQrUrl(''));
   }, [fullUrl]);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // ignore
+      // fallback select
     }
   };
 
@@ -60,7 +62,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         <p className="eyebrow-text">ĐÃ XUẤT BẢN THIỆP CƯỚI</p>
         <h2 className="modal-title">{coupleLabel}</h2>
         <p className="modal-desc">
-          Thiệp cưới cùng đoạn nhạc bạn đã cắt đã được lưu. Gửi đường dẫn hoặc mã QR bên dưới cho khách mời.
+          Đường dẫn thiệp cưới đã sẵn sàng — bạn có thể gửi trực tiếp link hoặc mã QR này qua Zalo, Messenger để mọi khách mời mở xem ngay trên điện thoại!
         </p>
 
         {qrUrl && (
@@ -77,9 +79,19 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           </button>
         </div>
 
+        {hadLocalMedia && (
+          <div className="share-media-note">
+            <Info size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              Link chia sẻ tĩnh trên GitHub Pages đã gói gọn toàn bộ tên, ngày giờ, địa điểm, mẫu thiệp, hiệu ứng, QR mừng cưới và giai điệu mẫu cho mọi máy đều mở được. Ảnh/MP3 tải riêng từ máy của bạn sẽ hiển thị trọn vẹn khi chạy kèm máy chủ Node.js.
+            </span>
+          </div>
+        )}
+
         <div className="modal-actions">
           <button
             type="button"
+            id="open-shared-invite-btn"
             className="btn btn-primary"
             onClick={() => onOpenPublic(sharePath)}
           >

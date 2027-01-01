@@ -1,6 +1,9 @@
 export type ThemeId =
   | 'nhat-binh-do'
   | 'song-hy-do'
+  | 'song-phung-hoang-gia'
+  | 'hoa-sen-bach-ngoc'
+  | 'vu-quy-ao-dai'
   | 'vuon-kinh-xanh'
   | 'tem-thu-lua-nang'
   | 'lua-son'
@@ -10,7 +13,14 @@ export type ThemeId =
   | 'hoa-anh-dao'
   | 'vogue-minimal'
   | 'pho-co-film'
-  | 'bien-xanh';
+  | 'bien-xanh'
+  | 'ngoc-trai-chanel'
+  | 'hoa-baby-trang'
+  | 'nang-chieu-da-lat'
+  | 'cam-tu-cau-xanh'
+  | 'ruou-vang-bordeaux'
+  | 'voan-cuoi-minimal'
+  | 'hoang-hon-phu-quoc';
 
 export type HeroLayoutStyle =
   | 'nhat-binh-imperial'
@@ -27,25 +37,18 @@ export type HeroLayoutStyle =
   | 'coastal-window';
 
 /**
- * 12 completely distinct hero photo frames (1 unique signature frame per template!)
+ * 8 high-fashion, refined editorial photo frames (zero tacky clip-art frames!)
  */
 export type PhotoFrameStyle =
-  | 'scroll-banner'
-  | 'octagon-palace'
-  | 'greenhouse-dome'
-  | 'postage-stamp'
-  | 'arch'
-  | 'artdeco-notched'
   | 'full-bleed'
-  | 'diamond-gala'
-  | 'oval'
-  | 'editorial-rect'
-  | 'polaroid'
-  | 'organic-blob';
+  | 'hairline-arch'
+  | 'floating-editorial'
+  | 'double-hairline'
+  | 'polaroid-minimal'
+  | 'soft-fade-vignette'
+  | 'oval-atelier'
+  | 'split-diptych';
 
-/**
- * 6 luxury opening ceremony animations
- */
 export type OpeningAnimationStyle =
   | 'split-doors'
   | 'wax-envelope'
@@ -54,10 +57,11 @@ export type OpeningAnimationStyle =
   | 'iris-bloom'
   | 'book-flip';
 
-/**
- * 4 closing finale celebration animations
- */
-export type ClosingEffectStyle = 'golden-sparks' | 'sakura-shower' | 'crimson-hearts' | 'starlight-glow';
+export type ClosingEffectStyle =
+  | 'golden-sparks'
+  | 'sakura-shower'
+  | 'crimson-hearts'
+  | 'starlight-glow';
 
 export type PhotoEffectStyle =
   | 'ken-burns'
@@ -199,6 +203,7 @@ export interface WeddingInvitation {
   atmosphere: AtmosphereStyle;
   openingAnimation?: OpeningAnimationStyle;
   closingEffect?: ClosingEffectStyle;
+  autoScrollOnOpen?: boolean;
   guestSalutation?: string;
   envelopeEnabled: boolean;
   petalsEnabled: boolean;
