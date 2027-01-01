@@ -1,0 +1,796 @@
+import React, { useRef, useState } from 'react';
+import {
+  Calendar,
+  Gift,
+  Heart,
+  Image as ImageIcon,
+  Music,
+  Palette,
+  Plus,
+  Scissors,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { formatFileSize, formatTime } from '../audio/audioEngine';
+import { VIET_BANKS, WEDDING_THEMES } from '../data/themes';
+import type { GalleryPhoto, ThemeId, WeddingInvitation } from '../types/invitation';
+import { compressImageFile } from '../utils/imageUtils';
+
+export type EditorTab = 'style' | 'couple' | 'event' | 'gallery' | 'music' | 'gift';
+
+interface EditorPanelProps {
+  invitation: WeddingInvitation;
+  activeTab: EditorTab;
+  onTabChange: (tab: EditorTab) => void;
+  onChange: (updater: (prev: WeddingInvitation) => WeddingInvitation) => void;
+  onOpenAudioStudio: () => void;
+}
+
+const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'style', label: 'Mẫu thiệp', icon: <Palette size={15} /> },
+  { id: 'couple', label: 'Hai họ', icon: <Heart size={15} /> },
+  { id: 'event', label: 'Lễ & Tiệc', icon: <Calendar size={15} /> },
+  { id: 'gallery', label: 'Ảnh & Kể', icon: <ImageIcon size={15} /> },
+  { id: 'music', label: 'Nhạc cưới', icon: <Music size={15} /> },
+  { id: 'gift', label: 'Mừng & RSVP', icon: <Gift size={15} /> },
+];
+
+export const EditorPanel: React.FC<EditorPanelProps> = ({
+  invitation,
+  activeTab,
+  onTabChange,
+  onChange,
+  onOpenAudioStudio,
+}) => {
+  const heroUploadRef = useRef<HTMLInputElement | null>(null);
+  const galleryUploadRef = useRef<HTMLInputElement | null>(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+
+  const handleHeroUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadBusy(true);
+    try {
+      const compressed = await compressImageFile(file, 1400, 0.85);
+      onChange((prev) => ({ ...prev, heroPhoto: compressed }));
+    } finally {
+      setUploadBusy(false);
+    }
+  };
+
+  const handleGalleryUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadBusy(true);
+    try {
+      const newItems: GalleryPhoto[] = [];
+      for (const file of Array.from(files).slice(0, 6)) {
+        const compressed = await compressImageFile(file, 1280, 0.82);
+        newItems.push({
+          id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url: compressed,
+          caption: file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '),
+        });
+      }
+      onChange((prev) => ({
+        ...prev,
+        gallery: [...prev.gallery, ...newItems].slice(0, 12),
+      }));
+    } finally {
+      setUploadBusy(false);
+    }
+  };
+
+  return (
+    <aside className="editor-panel" aria-label="Bảng tùy chỉnh thiệp cưới">
+      <nav className="editor-tabs" aria-label="Các mục chỉnh sửa">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`editor-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
+            onClick={() => onTabChange(tab.id)}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="editor-scroll-body">
+        {/* TAB 1: STYLE & THEME */}
+        {activeTab === 'style' && (
+          <div className="editor-section-stack">
+            <div className="editor-group">
+              <h2 className="editor-group-title">Bộ sưu tập phong cách</h2>
+              <div className="theme-picker-grid">
+                {(Object.keys(WEDDING_THEMES) as ThemeId[]).map((tid) => {
+                  const t = WEDDING_THEMES[tid];
+                  return (
+                    <button
+                      key={tid}
+                      type="button"
+                      className={`theme-card ${invitation.themeId === tid ? 'is-active' : ''}`}
+                      onClick={() => onChange((prev) => ({ ...prev, themeId: tid }))}
+                    >
+                      <div className="theme-swatches">
+                        {t.swatches.map((hex, i) => (
+                          <span key={i} style={{ backgroundColor: hex }} />
+                        ))}
+                      </div>
+                      <strong>{t.name}</strong>
+                      <small>{t.subtitle}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Nghi thức &amp; Trải nghiệm mở thiệp</h2>
+              <label className="form-field">
+                <span>Tên nghi thức chính</span>
+                <select
+                  value={invitation.ceremonyType}
+                  onChange={(e) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      ceremonyType: e.target.value as WeddingInvitation['ceremonyType'],
+                    }))
+                  }
+                >
+                  <option value="Lễ Thành Hôn">Lễ Thành Hôn</option>
+                  <option value="Lễ Vu Quy">Lễ Vu Quy</option>
+                  <option value="Tiệc Báo Hỷ">Tiệc Báo Hỷ</option>
+                </select>
+              </label>
+
+              <label className="studio-switch">
+                <input
+                  type="checkbox"
+                  checked={invitation.envelopeEnabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, envelopeEnabled: e.target.checked }))
+                  }
+                />
+                <span>Hiệu ứng phong bì &amp; dấu sáp khi khách mở link thiệp</span>
+              </label>
+
+              <label className="studio-switch">
+                <input
+                  type="checkbox"
+                  checked={invitation.petalsEnabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, petalsEnabled: e.target.checked }))
+                  }
+                />
+                <span>Hiệu ứng cánh hoa / ánh kim nhẹ nhàng</span>
+              </label>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Đường dẫn thiệp tùy chỉnh (Slug)</h2>
+              <label className="form-field">
+                <span>Đuôi link chia sẻ (để trống để tự tạo)</span>
+                <div className="slug-input-wrap">
+                  <span className="mono">/invite/</span>
+                  <input
+                    type="text"
+                    placeholder="minh-quan-thao-vy"
+                    value={invitation.slug}
+                    onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
+                  />
+                </div>
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: COUPLE & PARENTS */}
+        {activeTab === 'couple' && (
+          <div className="editor-section-stack">
+            <div className="editor-group">
+              <h2 className="editor-group-title">Thông tin Chú Rể &amp; Nhà Trai</h2>
+              <div className="form-grid-2">
+                <label className="form-field">
+                  <span>Họ tên đầy đủ Chú Rể</span>
+                  <input
+                    type="text"
+                    value={invitation.groomName}
+                    onChange={(e) => onChange((prev) => ({ ...prev, groomName: e.target.value }))}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Tên hiển thị bìa thiệp</span>
+                  <input
+                    type="text"
+                    value={invitation.groomShort}
+                    onChange={(e) => onChange((prev) => ({ ...prev, groomShort: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="form-grid-2">
+                <label className="form-field">
+                  <span>Thứ bậc</span>
+                  <input
+                    type="text"
+                    value={invitation.groomOrder}
+                    onChange={(e) => onChange((prev) => ({ ...prev, groomOrder: e.target.value }))}
+                    placeholder="Trưởng nam / Thứ nam"
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Song thân Nhà Trai</span>
+                  <input
+                    type="text"
+                    value={invitation.groomParents}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, groomParents: e.target.value }))
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Thông tin Cô Dâu &amp; Nhà Gái</h2>
+              <div className="form-grid-2">
+                <label className="form-field">
+                  <span>Họ tên đầy đủ Cô Dâu</span>
+                  <input
+                    type="text"
+                    value={invitation.brideName}
+                    onChange={(e) => onChange((prev) => ({ ...prev, brideName: e.target.value }))}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Tên hiển thị bìa thiệp</span>
+                  <input
+                    type="text"
+                    value={invitation.brideShort}
+                    onChange={(e) => onChange((prev) => ({ ...prev, brideShort: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="form-grid-2">
+                <label className="form-field">
+                  <span>Thứ bậc</span>
+                  <input
+                    type="text"
+                    value={invitation.brideOrder}
+                    onChange={(e) => onChange((prev) => ({ ...prev, brideOrder: e.target.value }))}
+                    placeholder="Trưởng nữ / Út nữ"
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Song thân Nhà Gái</span>
+                  <input
+                    type="text"
+                    value={invitation.brideParents}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, brideParents: e.target.value }))
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Lời đề từ &amp; Ngỏ ý</h2>
+              <label className="form-field">
+                <span>Câu trích dẫn bìa thiệp</span>
+                <textarea
+                  rows={2}
+                  value={invitation.openingQuote}
+                  onChange={(e) => onChange((prev) => ({ ...prev, openingQuote: e.target.value }))}
+                />
+              </label>
+              <label className="form-field">
+                <span>Lời cảm ơn khách mời</span>
+                <textarea
+                  rows={3}
+                  value={invitation.coupleNote}
+                  onChange={(e) => onChange((prev) => ({ ...prev, coupleNote: e.target.value }))}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: EVENT & VENUE */}
+        {activeTab === 'event' && (
+          <div className="editor-section-stack">
+            <div className="editor-group">
+              <h2 className="editor-group-title">Ngày giờ tổ chức</h2>
+              <div className="form-grid-2">
+                <label className="form-field">
+                  <span>Ngày dương lịch</span>
+                  <input
+                    type="date"
+                    value={invitation.eventDate}
+                    onChange={(e) => onChange((prev) => ({ ...prev, eventDate: e.target.value }))}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Ngày âm lịch</span>
+                  <input
+                    type="text"
+                    value={invitation.lunarDate}
+                    onChange={(e) => onChange((prev) => ({ ...prev, lunarDate: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="form-grid-2">
+                <label className="form-field">
+                  <span>Giờ làm lễ</span>
+                  <input
+                    type="time"
+                    value={invitation.ceremonyTime}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, ceremonyTime: e.target.value }))
+                    }
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Giờ khai tiệc</span>
+                  <input
+                    type="time"
+                    value={invitation.banquetTime}
+                    onChange={(e) => onChange((prev) => ({ ...prev, banquetTime: e.target.value }))}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Địa điểm tổ chức</h2>
+              <label className="form-field">
+                <span>Tên nhà hàng / Trung tâm tiệc cưới</span>
+                <input
+                  type="text"
+                  value={invitation.venueName}
+                  onChange={(e) => onChange((prev) => ({ ...prev, venueName: e.target.value }))}
+                />
+              </label>
+              <label className="form-field">
+                <span>Sảnh tiệc / Tầng</span>
+                <input
+                  type="text"
+                  value={invitation.venueHall}
+                  onChange={(e) => onChange((prev) => ({ ...prev, venueHall: e.target.value }))}
+                />
+              </label>
+              <label className="form-field">
+                <span>Địa chỉ chi tiết</span>
+                <input
+                  type="text"
+                  value={invitation.venueAddress}
+                  onChange={(e) => onChange((prev) => ({ ...prev, venueAddress: e.target.value }))}
+                />
+              </label>
+              <label className="form-field">
+                <span>Liên kết Google Maps</span>
+                <input
+                  type="url"
+                  value={invitation.mapUrl}
+                  onChange={(e) => onChange((prev) => ({ ...prev, mapUrl: e.target.value }))}
+                />
+              </label>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Gợi ý trang phục (Dress Code)</h2>
+              <label className="form-field">
+                <span>Ghi chú trang phục</span>
+                <textarea
+                  rows={2}
+                  value={invitation.dressCodeNote}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, dressCodeNote: e.target.value }))
+                  }
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: GALLERY & LOVE STORY */}
+        {activeTab === 'gallery' && (
+          <div className="editor-section-stack">
+            <div className="editor-group">
+              <h2 className="editor-group-title">Ảnh bìa chính</h2>
+              <div className="hero-upload-row">
+                <img src={invitation.heroPhoto} alt="Ảnh bìa" className="hero-thumb" />
+                <div>
+                  <input
+                    ref={heroUploadRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void handleHeroUpload(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => heroUploadRef.current?.click()}
+                    disabled={uploadBusy}
+                  >
+                    <Upload size={14} />
+                    <span>{uploadBusy ? 'Đang xử lý...' : 'Thay ảnh bìa'}</span>
+                  </button>
+                  <p className="field-help">Tự động tối ưu dung lượng cho di động.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <div className="editor-group-head">
+                <h2 className="editor-group-title">Album ảnh cưới ({invitation.gallery.length})</h2>
+                <input
+                  ref={galleryUploadRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    void handleGalleryUpload(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => galleryUploadRef.current?.click()}
+                  disabled={uploadBusy}
+                >
+                  <Plus size={14} />
+                  <span>Thêm ảnh</span>
+                </button>
+              </div>
+
+              <div className="gallery-editor-list">
+                {invitation.gallery.map((item) => (
+                  <div key={item.id} className="gallery-editor-item">
+                    <img src={item.url} alt={item.caption} />
+                    <input
+                      type="text"
+                      value={item.caption}
+                      placeholder="Chú thích ảnh..."
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          gallery: prev.gallery.map((g) =>
+                            g.id === item.id ? { ...g, caption: e.target.value } : g
+                          ),
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      title="Xóa ảnh"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          gallery: prev.gallery.filter((g) => g.id !== item.id),
+                        }))
+                      }
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <div className="editor-group-head">
+                <h2 className="editor-group-title">Cột mốc chuyện tình</h2>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    onChange((prev) => ({
+                      ...prev,
+                      story: [
+                        ...prev.story,
+                        {
+                          id: `s-${Date.now()}`,
+                          date: 'Tháng 05, 2027',
+                          title: 'Ngày về chung một nhà',
+                          story: 'Kỷ niệm đẹp nhất bắt đầu từ hôm nay.',
+                        },
+                      ],
+                    }))
+                  }
+                >
+                  <Plus size={14} />
+                  <span>Thêm mốc</span>
+                </button>
+              </div>
+
+              <div className="story-editor-list">
+                {invitation.story.map((m) => (
+                  <div key={m.id} className="story-editor-card">
+                    <div className="story-editor-top">
+                      <input
+                        type="text"
+                        value={m.date}
+                        placeholder="Thời gian"
+                        onChange={(e) =>
+                          onChange((prev) => ({
+                            ...prev,
+                            story: prev.story.map((s) =>
+                              s.id === m.id ? { ...s, date: e.target.value } : s
+                            ),
+                          }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="icon-btn danger"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            story: prev.story.filter((s) => s.id !== m.id),
+                          }))
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={m.title}
+                      placeholder="Tiêu đề cột mốc"
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          story: prev.story.map((s) =>
+                            s.id === m.id ? { ...s, title: e.target.value } : s
+                          ),
+                        }))
+                      }
+                    />
+                    <textarea
+                      rows={2}
+                      value={m.story}
+                      placeholder="Kể lại khoảnh khắc đáng nhớ..."
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          story: prev.story.map((s) =>
+                            s.id === m.id ? { ...s, story: e.target.value } : s
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: MUSIC QUICK SUMMARY + LAUNCH AUDIO STUDIO */}
+        {activeTab === 'music' && (
+          <div className="editor-section-stack">
+            <div className="editor-group">
+              <h2 className="editor-group-title">Nhạc nền thiệp cưới</h2>
+
+              <label className="studio-switch">
+                <input
+                  type="checkbox"
+                  checked={invitation.music.enabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      music: { ...prev.music, enabled: e.target.checked },
+                    }))
+                  }
+                />
+                <span>Bật nhạc nền trên thiệp cưới</span>
+              </label>
+
+              <div className="music-summary-card">
+                <div className="music-summary-head">
+                  <div className="music-disc-icon">
+                    <Music size={18} />
+                  </div>
+                  <div>
+                    <strong>{invitation.music.title}</strong>
+                    <small>{invitation.music.artist}</small>
+                  </div>
+                </div>
+
+                <div className="music-summary-specs mono">
+                  <span>
+                    Đoạn cắt: {formatTime(invitation.music.trimStart)} →{' '}
+                    {formatTime(invitation.music.trimEnd)}
+                  </span>
+                  <span>
+                    Thời lượng: {formatTime(invitation.music.duration)}
+                    {invitation.music.sizeBytes ? ` • ${formatFileSize(invitation.music.sizeBytes)}` : ''}
+                  </span>
+                  <span>
+                    Vào êm: {invitation.music.fadeIn.toFixed(1)}s • Kết mượt:{' '}
+                    {invitation.music.fadeOut.toFixed(1)}s
+                  </span>
+                </div>
+
+                {invitation.music.audioUrl && (
+                  <audio
+                    controls
+                    src={invitation.music.audioUrl}
+                    className="music-mini-player"
+                  />
+                )}
+
+                <button
+                  type="button"
+                  id="open-audio-studio-inline"
+                  className="btn btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={onOpenAudioStudio}
+                >
+                  <Scissors size={16} />
+                  <span>Mở Phòng Cắt &amp; Tải Nhạc Lên</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: GIFT & RSVP */}
+        {activeTab === 'gift' && (
+          <div className="editor-section-stack">
+            <div className="editor-group">
+              <h2 className="editor-group-title">Tính năng tương tác khách mời</h2>
+              <label className="studio-switch">
+                <input
+                  type="checkbox"
+                  checked={invitation.rsvpEnabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, rsvpEnabled: e.target.checked }))
+                  }
+                />
+                <span>Cho phép khách Xác nhận tham dự (RSVP)</span>
+              </label>
+              <label className="studio-switch">
+                <input
+                  type="checkbox"
+                  checked={invitation.guestbookEnabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, guestbookEnabled: e.target.checked }))
+                  }
+                />
+                <span>Hiển thị Sổ Lưu Bút gửi lời chúc</span>
+              </label>
+              <label className="studio-switch">
+                <input
+                  type="checkbox"
+                  checked={invitation.giftEnabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, giftEnabled: e.target.checked }))
+                  }
+                />
+                <span>Hiển thị Hộp Mừng Cưới &amp; mã QR</span>
+              </label>
+            </div>
+
+            {invitation.giftEnabled && (
+              <>
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Tài khoản Nhà Trai</h2>
+                  <label className="form-field">
+                    <span>Ngân hàng</span>
+                    <select
+                      value={invitation.groomGift.bankCode}
+                      onChange={(e) => {
+                        const bank = VIET_BANKS.find((b) => b.code === e.target.value);
+                        onChange((prev) => ({
+                          ...prev,
+                          groomGift: {
+                            ...prev.groomGift,
+                            bankCode: e.target.value,
+                            bankName: bank?.name || e.target.value,
+                          },
+                        }));
+                      }}
+                    >
+                      {VIET_BANKS.map((b) => (
+                        <option key={b.code} value={b.code}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="form-field">
+                    <span>Số tài khoản</span>
+                    <input
+                      type="text"
+                      value={invitation.groomGift.accountNumber}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          groomGift: { ...prev.groomGift, accountNumber: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Chủ tài khoản</span>
+                    <input
+                      type="text"
+                      value={invitation.groomGift.accountHolder}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          groomGift: { ...prev.groomGift, accountHolder: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Tài khoản Nhà Gái</h2>
+                  <label className="form-field">
+                    <span>Ngân hàng</span>
+                    <select
+                      value={invitation.brideGift.bankCode}
+                      onChange={(e) => {
+                        const bank = VIET_BANKS.find((b) => b.code === e.target.value);
+                        onChange((prev) => ({
+                          ...prev,
+                          brideGift: {
+                            ...prev.brideGift,
+                            bankCode: e.target.value,
+                            bankName: bank?.name || e.target.value,
+                          },
+                        }));
+                      }}
+                    >
+                      {VIET_BANKS.map((b) => (
+                        <option key={b.code} value={b.code}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="form-field">
+                    <span>Số tài khoản</span>
+                    <input
+                      type="text"
+                      value={invitation.brideGift.accountNumber}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          brideGift: { ...prev.brideGift, accountNumber: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Chủ tài khoản</span>
+                    <input
+                      type="text"
+                      value={invitation.brideGift.accountHolder}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          brideGift: { ...prev.brideGift, accountHolder: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+};
