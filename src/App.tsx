@@ -121,8 +121,13 @@ export const App: React.FC = () => {
     nonce: number;
   } | null>(null);
 
-  const triggerFocusPreview = (section: PreviewFocusSection) => {
-    setFocusRequest((prev) => ({ section, nonce: (prev?.nonce || 0) + 1 }));
+  const triggerFocusPreview = (section: PreviewFocusSection, force = false) => {
+    setFocusRequest((prev) => {
+      if (!force && prev && prev.section === section) {
+        return prev;
+      }
+      return { section, nonce: (prev?.nonce || 0) + 1 };
+    });
   };
 
   // Publishing & saved list
@@ -638,7 +643,7 @@ export const App: React.FC = () => {
             onFocusPreview={triggerFocusPreview}
             onOpenGuestDashboard={() => setShowGuestDashboard(true)}
             onTestOpenCeremony={() => {
-              triggerFocusPreview('opening');
+              triggerFocusPreview('opening', true);
               setEnvelopeTriggerKey((k) => k + 1);
             }}
             onReplayAnimations={() => {
@@ -690,7 +695,7 @@ export const App: React.FC = () => {
                   id="test-open-ceremony-btn"
                   className="btn btn-ghost btn-sm"
                   onClick={() => {
-                    triggerFocusPreview('opening');
+                    triggerFocusPreview('opening', true);
                     setEnvelopeTriggerKey((k) => k + 1);
                   }}
                   title="Xem thử hiệu ứng mở thiệp"

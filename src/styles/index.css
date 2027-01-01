@@ -7928,7 +7928,62 @@ img {
   }
 }
 
+/* ==========================================================================
+   V11 STABILITY FIX: ZERO-FLICKER TYPING & MOBILE KEYBOARD ERGONOMICS
+   ========================================================================== */
 
+.editor-scroll-body,
+.preview-viewport-scroll,
+.atelier-workspace {
+  overflow-anchor: none;
+}
 
+@media (max-width: 1024px) {
+  /* Allow preview to compress smoothly when iOS/Android virtual keyboard shrinks 100dvh */
+  .preview-stage {
+    min-height: 140px !important;
+  }
+}
 
+@media (max-width: 1024px) and (max-height: 600px) {
+  /* Mobile virtual keyboard open state: keep live preview visible without crushing editor form */
+  .preview-stage {
+    flex: 0 0 34% !important;
+    min-height: 112px !important;
+    max-height: 38% !important;
+  }
 
+  .editor-panel {
+    flex: 1 1 66% !important;
+  }
+
+  .preview-stage-toolbar {
+    padding: 4px 8px !important;
+    min-height: 34px !important;
+  }
+
+  .preview-viewport-scroll {
+    padding: 6px 8px 10px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Prevent iOS Safari automatic zoom-and-jump when focusing form fields (<16px triggers zoom!) */
+  .form-field input,
+  .form-field select,
+  .form-field textarea,
+  .inv-form input,
+  .inv-form select,
+  .inv-form textarea,
+  .story-editor-card input,
+  .story-editor-card textarea,
+  .gallery-item-fields input,
+  .gallery-item-fields select,
+  .guest-add-row input,
+  .dashboard-search-box input,
+  .share-link-row input,
+  .slug-input-wrap input {
+    font-size: 16px !important;
+    line-height: 1.4;
+  }
+}

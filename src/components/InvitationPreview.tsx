@@ -207,7 +207,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     }
   }, [envelopeTriggerKey]);
 
-  // Live Edit-to-Preview Sync: auto-scrolls & reveals the exact section currently being edited!
+  // Live Edit-to-Preview Sync: calmly scrolls & reveals the target section ONLY when needed
   useEffect(() => {
     if (!focusRequest || isPublicView) return;
     const { section } = focusRequest;
@@ -222,12 +222,12 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     if (section === 'opening') {
       setIsSealed(true);
       setIsOpening(false);
-      if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+      if (vp && vp.scrollTop > 8) vp.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     // Ensure invitation is unsealed so the edited section is immediately visible
-    setIsSealed(false);
+    setIsSealed((prev) => (prev ? false : prev));
     setIsOpening(false);
 
     let clearTimer: number | null = null;
@@ -245,7 +245,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       requestAnimationFrame(() => {
         if (!vp || !canvasRootRef.current) return;
         if (section === 'hero') {
-          vp.scrollTo({ top: 0, behavior: 'smooth' });
+          if (vp.scrollTop > 24) {
+            vp.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           return;
         }
         const target = canvasRootRef.current.querySelector(
@@ -257,16 +259,22 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
         const vpRect = vp.getBoundingClientRect();
         const targetRect = target.getBoundingClientRect();
-        const nextTop = Math.max(0, targetRect.top - vpRect.top + vp.scrollTop - 10);
-        vp.scrollTo({ top: nextTop, behavior: 'smooth' });
+        const isAlreadyVisible =
+          targetRect.top >= vpRect.top - 16 && targetRect.top <= vpRect.top + vpRect.height * 0.48;
+
+        if (!isAlreadyVisible) {
+          const nextTop = Math.max(0, targetRect.top - vpRect.top + vp.scrollTop - 10);
+          if (Math.abs(nextTop - vp.scrollTop) > 18) {
+            vp.scrollTo({ top: nextTop, behavior: 'smooth' });
+          }
+        }
 
         target.classList.remove('is-preview-focused');
-        void target.offsetWidth;
         target.classList.add('is-preview-focused');
         settleTimer = window.setTimeout(() => revealTarget(target), 140);
         clearTimer = window.setTimeout(() => {
           target.classList.remove('is-preview-focused');
-        }, 1350);
+        }, 1250);
       });
     });
 
@@ -277,7 +285,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     };
   }, [focusRequest, isPublicView]);
 
-  // Scroll-Triggered Reveal Engine: waits until elements enter the lower-middle of viewport so animation is clearly visible!
+  // Scroll-Triggered Reveal Engine: resets ONLY on theme/layout/replay/seal changes (never on typing or list edits!)
   useEffect(() => {
     const rootEl = canvasRootRef.current;
     if (!rootEl || isSealed) return;
@@ -324,9 +332,49 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     galleryLayout,
     replayTriggerKey,
     localReplayCount,
-    invitation.gallery.length,
-    invitation.story.length,
   ]);
+
+  // Incremental Reveal Observer: when adding new gallery photos or story milestones, reveal ONLY the newly added nodes
+  useEffect(() => {
+    const rootEl = canvasRootRef.current;
+    if (!rootEl || isSealed) return;
+
+    const pending = Array.from(
+      rootEl.querySelectorAll<HTMLElement>(
+        '[data-scroll-reveal]:not([data-revealed="true"]), [data-text-reveal]:not([data-revealed="true"])'
+      )
+    );
+    if (pending.length === 0) return;
+
+    const scrollParent = isPublicView
+      ? null
+      : (rootEl.closest('.preview-viewport-scroll') as HTMLElement | null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-revealed', 'true');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        root: scrollParent,
+        rootMargin: '0px 0px -8% 0px',
+        threshold: 0.08,
+      }
+    );
+
+    const rafId = requestAnimationFrame(() => {
+      pending.forEach((el) => observer.observe(el));
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [invitation.gallery.length, invitation.story.length, invitation.wishes.length, isSealed, isPublicView]);
 
   // Gentle cinematic auto-scroll (starts automatically after opening, pauses immediately on manual touch/wheel!)
   useEffect(() => {

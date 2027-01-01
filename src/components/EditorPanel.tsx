@@ -58,7 +58,7 @@ interface EditorPanelProps {
   onOpenAudioStudio: () => void;
   onTestOpenCeremony?: () => void;
   onReplayAnimations?: () => void;
-  onFocusPreview?: (section: PreviewFocusSection) => void;
+  onFocusPreview?: (section: PreviewFocusSection, force?: boolean) => void;
   onOpenGuestDashboard?: () => void;
 }
 
@@ -373,7 +373,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     onFocus={() => onFocusPreview?.('opening')}
                     onChange={(e) => {
                       onChange((prev) => ({ ...prev, guestSalutation: e.target.value }));
-                      onFocusPreview?.('opening');
                     }}
                   />
                 </label>
@@ -546,7 +545,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                               envelopeEnabled: true,
                               openingAnimation: item.id,
                             }));
-                            onFocusPreview?.('opening');
+                            onFocusPreview?.('opening', true);
                           }}
                         >
                           <strong>{item.label}</strong>
@@ -573,7 +572,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           className={`choice-card ${activeClosing === item.id ? 'is-active' : ''}`}
                           onClick={() => {
                             onChange((prev) => ({ ...prev, closingEffect: item.id }));
-                            onFocusPreview?.('closing');
+                            onFocusPreview?.('closing', true);
                           }}
                         >
                           <strong>{item.label}</strong>
@@ -812,7 +811,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
             {contentSection === 'couple' ? (
               <>
-                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('family')}>
+                <div className="editor-group">
                   <h2 className="editor-group-title">Thông tin Chú Rể &amp; Nhà Trai</h2>
                   <div className="form-grid-2">
                     <label className="form-field">
@@ -820,6 +819,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.groomName}
+                        onFocus={() => onFocusPreview?.('family')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, groomName: e.target.value }))
                         }
@@ -830,10 +830,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.groomShort}
-                        onFocus={(e) => {
-                          e.stopPropagation();
-                          onFocusPreview?.('hero');
-                        }}
+                        onFocus={() => onFocusPreview?.('hero')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, groomShort: e.target.value }))
                         }
@@ -846,6 +843,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.groomOrder}
+                        onFocus={() => onFocusPreview?.('family')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, groomOrder: e.target.value }))
                         }
@@ -856,6 +854,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.groomParents}
+                        onFocus={() => onFocusPreview?.('family')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, groomParents: e.target.value }))
                         }
@@ -864,7 +863,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('family')}>
+                <div className="editor-group">
                   <h2 className="editor-group-title">Thông tin Cô Dâu &amp; Nhà Gái</h2>
                   <div className="form-grid-2">
                     <label className="form-field">
@@ -872,6 +871,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.brideName}
+                        onFocus={() => onFocusPreview?.('family')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, brideName: e.target.value }))
                         }
@@ -882,10 +882,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.brideShort}
-                        onFocus={(e) => {
-                          e.stopPropagation();
-                          onFocusPreview?.('hero');
-                        }}
+                        onFocus={() => onFocusPreview?.('hero')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, brideShort: e.target.value }))
                         }
@@ -898,6 +895,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.brideOrder}
+                        onFocus={() => onFocusPreview?.('family')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, brideOrder: e.target.value }))
                         }
@@ -908,6 +906,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.brideParents}
+                        onFocus={() => onFocusPreview?.('family')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, brideParents: e.target.value }))
                         }
@@ -916,13 +915,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('hero')}>
+                <div className="editor-group">
                   <h2 className="editor-group-title">Lời đề từ &amp; Ngỏ ý</h2>
                   <label className="form-field">
                     <span>Câu trích dẫn bìa thiệp</span>
                     <textarea
                       rows={2}
                       value={invitation.openingQuote}
+                      onFocus={() => onFocusPreview?.('hero')}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, openingQuote: e.target.value }))
                       }
@@ -933,10 +933,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <textarea
                       rows={3}
                       value={invitation.coupleNote}
-                      onFocus={(e) => {
-                        e.stopPropagation();
-                        onFocusPreview?.('family');
-                      }}
+                      onFocus={() => onFocusPreview?.('family')}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, coupleNote: e.target.value }))
                       }
@@ -946,7 +943,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </>
             ) : (
               <>
-                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('event')}>
+                <div className="editor-group">
                   <h2 className="editor-group-title">Ngày giờ tổ chức</h2>
                   <div className="form-grid-2">
                     <label className="form-field">
@@ -954,6 +951,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="date"
                         value={invitation.eventDate}
+                        onFocus={() => onFocusPreview?.('event')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, eventDate: e.target.value }))
                         }
@@ -964,6 +962,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.lunarDate}
+                        onFocus={() => onFocusPreview?.('event')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, lunarDate: e.target.value }))
                         }
@@ -976,6 +975,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="time"
                         value={invitation.ceremonyTime}
+                        onFocus={() => onFocusPreview?.('event')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, ceremonyTime: e.target.value }))
                         }
@@ -986,6 +986,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="time"
                         value={invitation.banquetTime}
+                        onFocus={() => onFocusPreview?.('event')}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, banquetTime: e.target.value }))
                         }
@@ -994,13 +995,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('event')}>
+                <div className="editor-group">
                   <h2 className="editor-group-title">Địa điểm tổ chức</h2>
                   <label className="form-field">
                     <span>Tên nhà hàng / Trung tâm tiệc cưới</span>
                     <input
                       type="text"
                       value={invitation.venueName}
+                      onFocus={() => onFocusPreview?.('event')}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, venueName: e.target.value }))
                       }
@@ -1011,6 +1013,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="text"
                       value={invitation.venueHall}
+                      onFocus={() => onFocusPreview?.('event')}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, venueHall: e.target.value }))
                       }
@@ -1021,6 +1024,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="text"
                       value={invitation.venueAddress}
+                      onFocus={() => onFocusPreview?.('event')}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, venueAddress: e.target.value }))
                       }
@@ -1031,6 +1035,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="url"
                       value={invitation.mapUrl}
+                      onFocus={() => onFocusPreview?.('event')}
                       onChange={(e) => onChange((prev) => ({ ...prev, mapUrl: e.target.value }))}
                     />
                   </label>
@@ -1043,6 +1048,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <textarea
                       rows={2}
                       value={invitation.dressCodeNote}
+                      onFocus={() => onFocusPreview?.('event')}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, dressCodeNote: e.target.value }))
                       }
@@ -1057,7 +1063,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         {/* TAB 4: GALLERY & LOVE STORY */}
         {activeTab === 'gallery' && (
           <div className="editor-section-stack">
-            <div className="editor-group" onFocusCapture={() => onFocusPreview?.('hero')}>
+            <div className="editor-group">
               <h2 className="editor-group-title">Ảnh bìa chính &amp; Hiệu ứng</h2>
               <div className="hero-upload-row">
                 <img src={invitation.heroPhoto} alt="Ảnh bìa" className="hero-thumb" />
@@ -1110,6 +1116,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <select
                       id="hero-photo-anim-select"
                       value={invitation.photoEffect}
+                      onFocus={() => onFocusPreview?.('hero')}
                       onChange={(e) => {
                         onChange((prev) => ({
                           ...prev,
@@ -1133,6 +1140,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   type="url"
                   placeholder="https://i.ibb.co/... hoặc link Cloudinary/Google Photos"
                   value={invitation.heroPhoto.startsWith('http') ? invitation.heroPhoto : ''}
+                  onFocus={() => onFocusPreview?.('hero')}
                   onChange={(e) => {
                     const url = e.target.value.trim();
                     if (url) onChange((prev) => ({ ...prev, heroPhoto: url }));
@@ -1141,7 +1149,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </label>
             </div>
 
-            <div className="editor-group" onFocusCapture={() => onFocusPreview?.('gallery')}>
+            <div className="editor-group">
               <div className="editor-group-head">
                 <h2 className="editor-group-title">Album ảnh cưới ({invitation.gallery.length})</h2>
                 <input
@@ -1181,6 +1189,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <select
                     id="new-photo-anim-select"
                     value={newPhotoAnim}
+                    onFocus={() => onFocusPreview?.('gallery')}
                     onChange={(e) => setNewPhotoAnim(e.target.value as PhotoItemAnimation)}
                   >
                     {PHOTO_ITEM_ANIMATIONS.map((opt) => (
@@ -1201,6 +1210,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         type="text"
                         value={item.caption}
                         placeholder="Chú thích ảnh..."
+                        onFocus={() => onFocusPreview?.('gallery')}
                         onChange={(e) =>
                           onChange((prev) => ({
                             ...prev,
@@ -1214,6 +1224,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         className="gallery-item-anim-select"
                         aria-label="Hiệu ứng riêng cho ảnh này"
                         value={item.animation || 'inherit'}
+                        onFocus={() => onFocusPreview?.('gallery')}
                         onChange={(e) => {
                           onChange((prev) => ({
                             ...prev,
@@ -1269,7 +1280,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </div>
             </div>
 
-            <div className="editor-group" onFocusCapture={() => onFocusPreview?.('story')}>
+            <div className="editor-group">
               <div className="editor-group-head">
                 <h2 className="editor-group-title">Cột mốc chuyện tình</h2>
                 <button
@@ -1305,6 +1316,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         type="text"
                         value={m.date}
                         placeholder="Thời gian"
+                        onFocus={() => onFocusPreview?.('story')}
                         onChange={(e) =>
                           onChange((prev) => ({
                             ...prev,
@@ -1331,6 +1343,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       type="text"
                       value={m.title}
                       placeholder="Tiêu đề cột mốc"
+                      onFocus={() => onFocusPreview?.('story')}
                       onChange={(e) =>
                         onChange((prev) => ({
                           ...prev,
@@ -1344,6 +1357,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       rows={2}
                       value={m.story}
                       placeholder="Kể lại khoảnh khắc đáng nhớ..."
+                      onFocus={() => onFocusPreview?.('story')}
                       onChange={(e) =>
                         onChange((prev) => ({
                           ...prev,
@@ -1491,12 +1505,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
             {invitation.giftEnabled && (
               <>
-                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('gift')}>
+                <div className="editor-group">
                   <h2 className="editor-group-title">Tài khoản Nhà Trai</h2>
                   <label className="form-field">
                     <span>Ngân hàng</span>
                     <select
                       value={invitation.groomGift.bankCode}
+                      onFocus={() => onFocusPreview?.('gift')}
                       onChange={(e) => {
                         const bank = VIET_BANKS.find((b) => b.code === e.target.value);
                         onChange((prev) => ({
@@ -1521,6 +1536,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="text"
                       value={invitation.groomGift.accountNumber}
+                      onFocus={() => onFocusPreview?.('gift')}
                       onChange={(e) =>
                         onChange((prev) => ({
                           ...prev,
@@ -1534,6 +1550,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="text"
                       value={invitation.groomGift.accountHolder}
+                      onFocus={() => onFocusPreview?.('gift')}
                       onChange={(e) =>
                         onChange((prev) => ({
                           ...prev,
@@ -1550,6 +1567,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <span>Ngân hàng</span>
                     <select
                       value={invitation.brideGift.bankCode}
+                      onFocus={() => onFocusPreview?.('gift')}
                       onChange={(e) => {
                         const bank = VIET_BANKS.find((b) => b.code === e.target.value);
                         onChange((prev) => ({
@@ -1574,6 +1592,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="text"
                       value={invitation.brideGift.accountNumber}
+                      onFocus={() => onFocusPreview?.('gift')}
                       onChange={(e) =>
                         onChange((prev) => ({
                           ...prev,
@@ -1587,6 +1606,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <input
                       type="text"
                       value={invitation.brideGift.accountHolder}
+                      onFocus={() => onFocusPreview?.('gift')}
                       onChange={(e) =>
                         onChange((prev) => ({
                           ...prev,
