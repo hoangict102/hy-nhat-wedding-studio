@@ -16,11 +16,32 @@ import {
 } from 'lucide-react';
 import { AudioStudio } from './components/AudioStudio';
 import { EditorPanel, type EditorTab } from './components/EditorPanel';
-import { InvitationPreview } from './components/InvitationPreview';
+import { InvitationPreview, type PreviewFocusSection } from './components/InvitationPreview';
 import { SavedInvitationsModal, ShareModal } from './components/ShareModal';
 import { DEFAULT_INVITATION } from './data/themes';
 import type { SavedInvitationSummary, WeddingInvitation } from './types/invitation';
 import { decodeShareTokenToInvitation, encodeInvitationToShareToken } from './utils/shareCodec';
+
+const PREVIEW_SECTION_LABELS: Record<PreviewFocusSection, string> = {
+  hero: 'Bìa thiệp',
+  opening: 'Mở thiệp',
+  family: 'Hai họ',
+  event: 'Lịch & Địa điểm',
+  story: 'Chuyện tình',
+  gallery: 'Album ảnh',
+  gift: 'Hộp mừng',
+  rsvp: 'RSVP & Lưu bút',
+  closing: 'Kết thiệp',
+};
+
+const TAB_DEFAULT_PREVIEW_SECTION: Record<EditorTab, PreviewFocusSection> = {
+  style: 'hero',
+  effects: 'hero',
+  content: 'family',
+  gallery: 'gallery',
+  music: 'hero',
+  gift: 'gift',
+};
 
 type WorkspaceMode = 'studio' | 'audio';
 type PreviewDevice = 'mobile' | 'desktop';
@@ -92,6 +113,14 @@ export const App: React.FC = () => {
   const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
   const [envelopeTriggerKey, setEnvelopeTriggerKey] = useState(0);
   const [replayTriggerKey, setReplayTriggerKey] = useState(0);
+  const [focusRequest, setFocusRequest] = useState<{
+    section: PreviewFocusSection;
+    nonce: number;
+  } | null>(null);
+
+  const triggerFocusPreview = (section: PreviewFocusSection) => {
+    setFocusRequest((prev) => ({ section, nonce: (prev?.nonce || 0) + 1 }));
+  };
 
   // Publishing & saved list
   const [isSaving, setIsSaving] = useState(false);
@@ -553,10 +582,15 @@ export const App: React.FC = () => {
             onTabChange={(tab) => {
               setEditorTab(tab);
               setMobilePreviewExpanded(false);
+              triggerFocusPreview(TAB_DEFAULT_PREVIEW_SECTION[tab]);
             }}
             onChange={setInvitation}
             onOpenAudioStudio={() => setWorkspaceMode('audio')}
-            onTestOpenCeremony={() => setEnvelopeTriggerKey((k) => k + 1)}
+            onFocusPreview={triggerFocusPreview}
+            onTestOpenCeremony={() => {
+              triggerFocusPreview('opening');
+              setEnvelopeTriggerKey((k) => k + 1);
+            }}
             onReplayAnimations={() => {
               const vp = document.querySelector('.preview-viewport-scroll');
               if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
@@ -567,7 +601,10 @@ export const App: React.FC = () => {
           <section className="preview-stage" aria-label="Xem trước thiệp cưới trực tiếp">
             <div className="preview-stage-toolbar">
               <div className="preview-music-badge">
-                <Music size={14} />
+                <span className="preview-section-badge" id="preview-section-badge">
+                  {PREVIEW_SECTION_LABELS[focusRequest?.section || 'hero']}
+                </span>
+                <Music size={13} className="hide-sm" />
                 <span className="hide-sm">
                   {invitation.music.enabled
                     ? `${invitation.music.title} (${Math.round(invitation.music.duration)}s)`
@@ -602,7 +639,10 @@ export const App: React.FC = () => {
                   type="button"
                   id="test-open-ceremony-btn"
                   className="btn btn-ghost btn-sm"
-                  onClick={() => setEnvelopeTriggerKey((k) => k + 1)}
+                  onClick={() => {
+                    triggerFocusPreview('opening');
+                    setEnvelopeTriggerKey((k) => k + 1);
+                  }}
                   title="Xem thử hiệu ứng mở thiệp"
                 >
                   <MailOpen size={14} />
@@ -654,6 +694,7 @@ export const App: React.FC = () => {
                   invitation={invitation}
                   envelopeTriggerKey={envelopeTriggerKey}
                   replayTriggerKey={replayTriggerKey}
+                  focusRequest={focusRequest}
                   onAddWish={async (w) => {
                     const entry = {
                       id: `preview-${Date.now()}`,

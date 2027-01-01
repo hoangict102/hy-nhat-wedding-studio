@@ -40,6 +40,17 @@ import { ClosingFinale } from './ClosingFinale';
 import { OpeningCeremony } from './OpeningCeremony';
 import { PhotoGallerySection } from './PhotoGallerySection';
 
+export type PreviewFocusSection =
+  | 'hero'
+  | 'opening'
+  | 'family'
+  | 'event'
+  | 'story'
+  | 'gallery'
+  | 'gift'
+  | 'rsvp'
+  | 'closing';
+
 interface InvitationPreviewProps {
   invitation: WeddingInvitation;
   isPublicView?: boolean;
@@ -55,6 +66,7 @@ interface InvitationPreviewProps {
   }) => Promise<void>;
   envelopeTriggerKey?: number;
   replayTriggerKey?: number;
+  focusRequest?: { section: PreviewFocusSection; nonce: number } | null;
 }
 
 export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
@@ -65,6 +77,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   onSubmitRsvp,
   envelopeTriggerKey = 0,
   replayTriggerKey = 0,
+  focusRequest = null,
 }) => {
   const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
   const dateInfo = useMemo(() => formatVietnameseDate(invitation.eventDate), [invitation.eventDate]);
@@ -192,6 +205,76 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       }
     }
   }, [envelopeTriggerKey]);
+
+  // Live Edit-to-Preview Sync: auto-scrolls & reveals the exact section currently being edited!
+  useEffect(() => {
+    if (!focusRequest || isPublicView) return;
+    const { section } = focusRequest;
+    const rootEl = canvasRootRef.current;
+    if (!rootEl) return;
+
+    if (autoScrollTimerRef.current) window.clearTimeout(autoScrollTimerRef.current);
+    setAutoScrolling(false);
+
+    const vp = rootEl.closest('.preview-viewport-scroll') as HTMLElement | null;
+
+    if (section === 'opening') {
+      setIsSealed(true);
+      setIsOpening(false);
+      if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Ensure invitation is unsealed so the edited section is immediately visible
+    setIsSealed(false);
+    setIsOpening(false);
+
+    let clearTimer: number | null = null;
+    let settleTimer: number | null = null;
+    const revealTarget = (target: HTMLElement) => {
+      if (target.hasAttribute('data-scroll-reveal') || target.hasAttribute('data-text-reveal')) {
+        target.setAttribute('data-revealed', 'true');
+      }
+      target
+        .querySelectorAll<HTMLElement>('[data-scroll-reveal], [data-text-reveal]')
+        .forEach((child) => child.setAttribute('data-revealed', 'true'));
+    };
+
+    const raf1 = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!vp || !canvasRootRef.current) return;
+        if (section === 'hero') {
+          vp.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        const target = canvasRootRef.current.querySelector(
+          `[data-preview-section="${section}"]`
+        ) as HTMLElement | null;
+        if (!target) return;
+
+        revealTarget(target);
+
+        const vpRect = vp.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop = Math.max(0, targetRect.top - vpRect.top + vp.scrollTop - 10);
+        vp.scrollTo({ top: nextTop, behavior: 'smooth' });
+
+        target.classList.remove('is-preview-focused');
+        void target.offsetWidth;
+        target.classList.add('is-preview-focused');
+        settleTimer = window.setTimeout(() => revealTarget(target), 140);
+        clearTimer = window.setTimeout(() => {
+          target.classList.remove('is-preview-focused');
+        }, 1350);
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (settleTimer) window.clearTimeout(settleTimer);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [focusRequest, isPublicView]);
 
   // Scroll-Triggered Reveal Engine: waits until elements enter the lower-middle of viewport so animation is clearly visible!
   useEffect(() => {
@@ -1006,7 +1089,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       {(!isSealed || isOpening) && renderHeroHeader()}
 
       {/* 2. FAMILY & FORMAL INVITATION */}
-      <section className="inv-section inv-family-section" data-scroll-reveal>
+      <section className="inv-section inv-family-section" data-preview-section="family" data-scroll-reveal>
         <div className="inv-ornament-line">
           <span />
           <Heart size={14} />
@@ -1044,7 +1127,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       </section>
 
       {/* 3. SCHEDULE, REAL MONTHLY CALENDAR, COUNTDOWN & VENUE */}
-      <section className="inv-section inv-event-section" data-scroll-reveal>
+      <section className="inv-section inv-event-section" data-preview-section="event" data-scroll-reveal>
         <p className="inv-section-kicker" data-text-reveal>
           THỜI GIAN &amp; ĐỊA ĐIỂM
         </p>
@@ -1146,7 +1229,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* 4. LOVE STORY */}
       {invitation.story.length > 0 && (
-        <section className="inv-section inv-story-section" data-scroll-reveal>
+        <section className="inv-section inv-story-section" data-preview-section="story" data-scroll-reveal>
           <p className="inv-section-kicker" data-text-reveal>
             HÀNH TRÌNH YÊU THƯƠNG
           </p>
@@ -1174,17 +1257,19 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       )}
 
       {/* 5. INTERACTIVE PHOTO GALLERY (5 MODES + PER-PHOTO ANIMATIONS) */}
-      <PhotoGallerySection
-        photos={invitation.gallery}
-        layout={galleryLayout}
-        photoEffect={photoEffect}
-        photoFilter={photoFilter}
-        onSelectPhoto={(p) => setLightboxPhoto(p)}
-      />
+      <div data-preview-section="gallery">
+        <PhotoGallerySection
+          photos={invitation.gallery}
+          layout={galleryLayout}
+          photoEffect={photoEffect}
+          photoFilter={photoFilter}
+          onSelectPhoto={(p) => setLightboxPhoto(p)}
+        />
+      </div>
 
       {/* 6. WEDDING GIFT BOX WITH OVERLAPPING TILTED LÌ XÌ ENVELOPES */}
       {invitation.giftEnabled && (invitation.groomGift.enabled || invitation.brideGift.enabled) && (
-        <section className="inv-section inv-gift-section" data-scroll-reveal>
+        <section className="inv-section inv-gift-section" data-preview-section="gift" data-scroll-reveal>
           <div className="inv-gift-box">
             <h2 className="inv-section-title" data-text-reveal>
               {invitation.giftTitle || 'Hộp Quà Mừng'}
@@ -1231,7 +1316,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* 7. RSVP FORM */}
       {invitation.rsvpEnabled && (
-        <section className="inv-section inv-rsvp-section" data-scroll-reveal>
+        <section className="inv-section inv-rsvp-section" data-preview-section="rsvp" data-scroll-reveal>
           <p className="inv-section-kicker" data-text-reveal>
             PHÚC ĐÁP THAM DỰ
           </p>
@@ -1383,15 +1468,17 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       )}
 
       {/* CELEBRATORY CLOSING FINALE */}
-      <ClosingFinale
-        effect={closingEffect}
-        isHeritageTheme={isHeritageTheme}
-        initials={initials}
-        groomShort={invitation.groomShort}
-        brideShort={invitation.brideShort}
-        dateDisplay={`${dateInfo.day} · ${dateInfo.month} · ${dateInfo.year}`}
-        onScrollTop={handleScrollToTop}
-      />
+      <div data-preview-section="closing">
+        <ClosingFinale
+          effect={closingEffect}
+          isHeritageTheme={isHeritageTheme}
+          initials={initials}
+          groomShort={invitation.groomShort}
+          brideShort={invitation.brideShort}
+          dateDisplay={`${dateInfo.day} · ${dateInfo.month} · ${dateInfo.year}`}
+          onScrollTop={handleScrollToTop}
+        />
+      </div>
 
       {/* LIGHTBOX (PORTAL TO BODY — NEVER CLIPPED OR TRAPPED) */}
       {lightboxPhoto &&

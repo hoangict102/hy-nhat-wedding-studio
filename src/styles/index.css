@@ -7383,5 +7383,44 @@ img {
   }
 }
 
+/* ==========================================================================
+   V9 POLISH: LIVE EDIT-TO-PREVIEW SYNC HIGHLIGHT & SECTION INDICATOR BADGE
+   ========================================================================== */
+
+@keyframes previewFocusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(197, 155, 82, 0.55);
+    background-color: rgba(197, 155, 82, 0.08);
+  }
+  55% {
+    box-shadow: 0 0 0 6px rgba(197, 155, 82, 0.22);
+    background-color: rgba(197, 155, 82, 0.05);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(197, 155, 82, 0);
+    background-color: transparent;
+  }
+}
+
+.is-preview-focused {
+  border-radius: 16px;
+  animation: previewFocusPulse 1.3s ease-out;
+}
+
+.preview-section-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(142, 41, 43, 0.1);
+  color: var(--crimson);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+
 
 

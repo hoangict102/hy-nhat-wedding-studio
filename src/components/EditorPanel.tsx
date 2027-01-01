@@ -43,6 +43,7 @@ import type {
   WeddingInvitation,
 } from '../types/invitation';
 import { compressImageFile } from '../utils/imageUtils';
+import type { PreviewFocusSection } from './InvitationPreview';
 
 export type EditorTab = 'style' | 'effects' | 'content' | 'gallery' | 'music' | 'gift';
 
@@ -54,6 +55,7 @@ interface EditorPanelProps {
   onOpenAudioStudio: () => void;
   onTestOpenCeremony?: () => void;
   onReplayAnimations?: () => void;
+  onFocusPreview?: (section: PreviewFocusSection) => void;
 }
 
 const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
@@ -82,6 +84,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onOpenAudioStudio,
   onTestOpenCeremony,
   onReplayAnimations,
+  onFocusPreview,
 }) => {
   const heroUploadRef = useRef<HTMLInputElement | null>(null);
   const galleryUploadRef = useRef<HTMLInputElement | null>(null);
@@ -122,6 +125,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       petalsEnabled: spec.defaultAtmosphere !== 'none',
     }));
     setTemplatePickerOpen(false);
+    onFocusPreview?.('hero');
   };
 
   const handleHeroUpload = async (file: File | undefined) => {
@@ -291,12 +295,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <span>Nghi thức</span>
                   <select
                     value={invitation.ceremonyType}
-                    onChange={(e) =>
+                    onFocus={() => onFocusPreview?.('hero')}
+                    onChange={(e) => {
                       onChange((prev) => ({
                         ...prev,
                         ceremonyType: e.target.value as WeddingInvitation['ceremonyType'],
-                      }))
-                    }
+                      }));
+                      onFocusPreview?.('hero');
+                    }}
                   >
                     <option value="Lễ Thành Hôn">Lễ Thành Hôn</option>
                     <option value="Lễ Vu Quy">Lễ Vu Quy</option>
@@ -310,9 +316,11 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     type="text"
                     placeholder="Gia đình Anh Tuấn..."
                     value={invitation.guestSalutation || ''}
-                    onChange={(e) =>
-                      onChange((prev) => ({ ...prev, guestSalutation: e.target.value }))
-                    }
+                    onFocus={() => onFocusPreview?.('opening')}
+                    onChange={(e) => {
+                      onChange((prev) => ({ ...prev, guestSalutation: e.target.value }));
+                      onFocusPreview?.('opening');
+                    }}
                   />
                 </label>
               </div>
@@ -321,9 +329,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <input
                   type="checkbox"
                   checked={invitation.envelopeEnabled}
-                  onChange={(e) =>
-                    onChange((prev) => ({ ...prev, envelopeEnabled: e.target.checked }))
-                  }
+                  onChange={(e) => {
+                    onChange((prev) => ({ ...prev, envelopeEnabled: e.target.checked }));
+                    onFocusPreview?.(e.target.checked ? 'opening' : 'hero');
+                  }}
                 />
                 <span>Bật hiệu ứng mở thiệp khi khách bấm link</span>
               </label>
@@ -349,14 +358,21 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               <button
                 type="button"
                 className={effectsSubTab === 'frame' ? 'is-active' : ''}
-                onClick={() => setEffectsSubTab('frame')}
+                onClick={() => {
+                  setEffectsSubTab('frame');
+                  onFocusPreview?.('hero');
+                }}
               >
                 Khung ảnh
               </button>
               <button
                 type="button"
+                id="effects-ceremony-tab-btn"
                 className={effectsSubTab === 'ceremony' ? 'is-active' : ''}
-                onClick={() => setEffectsSubTab('ceremony')}
+                onClick={() => {
+                  setEffectsSubTab('ceremony');
+                  onFocusPreview?.('opening');
+                }}
               >
                 Mở &amp; Kết
               </button>
@@ -364,15 +380,22 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 type="button"
                 id="effects-timing-tab-btn"
                 className={effectsSubTab === 'timing' ? 'is-active' : ''}
-                onClick={() => setEffectsSubTab('timing')}
+                onClick={() => {
+                  setEffectsSubTab('timing');
+                  onFocusPreview?.('hero');
+                }}
               >
                 <Clock size={12} style={{ marginRight: 3, verticalAlign: '-1px' }} />
                 Thời gian
               </button>
               <button
                 type="button"
+                id="effects-album-tab-btn"
                 className={effectsSubTab === 'album' ? 'is-active' : ''}
-                onClick={() => setEffectsSubTab('album')}
+                onClick={() => {
+                  setEffectsSubTab('album');
+                  onFocusPreview?.('gallery');
+                }}
               >
                 Album
               </button>
@@ -389,7 +412,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         type="button"
                         id={`frame-${item.id}`}
                         className={`choice-card ${invitation.photoFrame === item.id ? 'is-active' : ''}`}
-                        onClick={() => onChange((prev) => ({ ...prev, photoFrame: item.id }))}
+                        onClick={() => {
+                          onChange((prev) => ({ ...prev, photoFrame: item.id }));
+                          onFocusPreview?.('hero');
+                        }}
                       >
                         <strong>{item.label}</strong>
                         <small>{item.desc}</small>
@@ -405,12 +431,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <span>Hiệu ứng ảnh</span>
                       <select
                         value={invitation.photoEffect}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           onChange((prev) => ({
                             ...prev,
                             photoEffect: e.target.value as PhotoEffectStyle,
-                          }))
-                        }
+                          }));
+                          onFocusPreview?.('hero');
+                        }}
                       >
                         {PHOTO_EFFECTS.map((ef) => (
                           <option key={ef.id} value={ef.id}>
@@ -423,12 +450,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <span>Bộ lọc màu</span>
                       <select
                         value={invitation.photoFilter}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           onChange((prev) => ({
                             ...prev,
                             photoFilter: e.target.value as WeddingInvitation['photoFilter'],
-                          }))
-                        }
+                          }));
+                          onFocusPreview?.('hero');
+                        }}
                       >
                         {PHOTO_FILTERS.map((fl) => (
                           <option key={fl.id} value={fl.id}>
@@ -458,13 +486,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           type="button"
                           id={`opening-${item.id}`}
                           className={`choice-card ${activeOpening === item.id ? 'is-active' : ''}`}
-                          onClick={() =>
+                          onClick={() => {
                             onChange((prev) => ({
                               ...prev,
                               envelopeEnabled: true,
                               openingAnimation: item.id,
-                            }))
-                          }
+                            }));
+                            onFocusPreview?.('opening');
+                          }}
                         >
                           <strong>{item.label}</strong>
                           <small>{item.desc}</small>
@@ -488,7 +517,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           type="button"
                           id={`closing-${item.id}`}
                           className={`choice-card ${activeClosing === item.id ? 'is-active' : ''}`}
-                          onClick={() => onChange((prev) => ({ ...prev, closingEffect: item.id }))}
+                          onClick={() => {
+                            onChange((prev) => ({ ...prev, closingEffect: item.id }));
+                            onFocusPreview?.('closing');
+                          }}
                         >
                           <strong>{item.label}</strong>
                           <small>{item.desc}</small>
@@ -657,7 +689,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         className={`choice-card ${
                           invitation.galleryLayout === item.id ? 'is-active' : ''
                         }`}
-                        onClick={() => onChange((prev) => ({ ...prev, galleryLayout: item.id }))}
+                        onClick={() => {
+                          onChange((prev) => ({ ...prev, galleryLayout: item.id }));
+                          onFocusPreview?.('gallery');
+                        }}
                       >
                         <strong>{item.label}</strong>
                         <small>{item.desc}</small>
@@ -674,13 +709,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         key={item.id}
                         type="button"
                         className={`cat-pill ${invitation.atmosphere === item.id ? 'is-active' : ''}`}
-                        onClick={() =>
+                        onClick={() => {
                           onChange((prev) => ({
                             ...prev,
                             atmosphere: item.id,
                             petalsEnabled: item.id !== 'none',
-                          }))
-                        }
+                          }));
+                          onFocusPreview?.('hero');
+                        }}
                       >
                         {item.label}
                       </button>
@@ -698,15 +734,23 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             <div className="segmented-inline">
               <button
                 type="button"
+                id="content-couple-subtab"
                 className={contentSection === 'couple' ? 'is-active' : ''}
-                onClick={() => setContentSection('couple')}
+                onClick={() => {
+                  setContentSection('couple');
+                  onFocusPreview?.('family');
+                }}
               >
                 Cô dâu &amp; Chú rể
               </button>
               <button
                 type="button"
+                id="content-event-subtab"
                 className={contentSection === 'event' ? 'is-active' : ''}
-                onClick={() => setContentSection('event')}
+                onClick={() => {
+                  setContentSection('event');
+                  onFocusPreview?.('event');
+                }}
               >
                 Thời gian &amp; Địa điểm
               </button>
@@ -714,7 +758,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
             {contentSection === 'couple' ? (
               <>
-                <div className="editor-group">
+                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('family')}>
                   <h2 className="editor-group-title">Thông tin Chú Rể &amp; Nhà Trai</h2>
                   <div className="form-grid-2">
                     <label className="form-field">
@@ -732,6 +776,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.groomShort}
+                        onFocus={(e) => {
+                          e.stopPropagation();
+                          onFocusPreview?.('hero');
+                        }}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, groomShort: e.target.value }))
                         }
@@ -762,7 +810,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="editor-group">
+                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('family')}>
                   <h2 className="editor-group-title">Thông tin Cô Dâu &amp; Nhà Gái</h2>
                   <div className="form-grid-2">
                     <label className="form-field">
@@ -780,6 +828,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       <input
                         type="text"
                         value={invitation.brideShort}
+                        onFocus={(e) => {
+                          e.stopPropagation();
+                          onFocusPreview?.('hero');
+                        }}
                         onChange={(e) =>
                           onChange((prev) => ({ ...prev, brideShort: e.target.value }))
                         }
@@ -810,7 +862,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="editor-group">
+                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('hero')}>
                   <h2 className="editor-group-title">Lời đề từ &amp; Ngỏ ý</h2>
                   <label className="form-field">
                     <span>Câu trích dẫn bìa thiệp</span>
@@ -827,6 +879,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <textarea
                       rows={3}
                       value={invitation.coupleNote}
+                      onFocus={(e) => {
+                        e.stopPropagation();
+                        onFocusPreview?.('family');
+                      }}
                       onChange={(e) =>
                         onChange((prev) => ({ ...prev, coupleNote: e.target.value }))
                       }
@@ -836,7 +892,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </>
             ) : (
               <>
-                <div className="editor-group">
+                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('event')}>
                   <h2 className="editor-group-title">Ngày giờ tổ chức</h2>
                   <div className="form-grid-2">
                     <label className="form-field">
@@ -884,7 +940,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="editor-group">
+                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('event')}>
                   <h2 className="editor-group-title">Địa điểm tổ chức</h2>
                   <label className="form-field">
                     <span>Tên nhà hàng / Trung tâm tiệc cưới</span>
@@ -947,7 +1003,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         {/* TAB 4: GALLERY & LOVE STORY */}
         {activeTab === 'gallery' && (
           <div className="editor-section-stack">
-            <div className="editor-group">
+            <div className="editor-group" onFocusCapture={() => onFocusPreview?.('hero')}>
               <h2 className="editor-group-title">Ảnh bìa chính &amp; Hiệu ứng</h2>
               <div className="hero-upload-row">
                 <img src={invitation.heroPhoto} alt="Ảnh bìa" className="hero-thumb" />
@@ -960,12 +1016,16 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     onChange={(e) => {
                       void handleHeroUpload(e.target.files?.[0]);
                       e.target.value = '';
+                      onFocusPreview?.('hero');
                     }}
                   />
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => heroUploadRef.current?.click()}
+                    onClick={() => {
+                      onFocusPreview?.('hero');
+                      heroUploadRef.current?.click();
+                    }}
                     disabled={uploadBusy}
                   >
                     <Upload size={14} />
@@ -976,12 +1036,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <select
                       id="hero-photo-anim-select"
                       value={invitation.photoEffect}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         onChange((prev) => ({
                           ...prev,
                           photoEffect: e.target.value as PhotoEffectStyle,
-                        }))
-                      }
+                        }));
+                        onFocusPreview?.('hero');
+                      }}
                     >
                       {PHOTO_EFFECTS.map((ef) => (
                         <option key={ef.id} value={ef.id}>
@@ -1006,7 +1067,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </label>
             </div>
 
-            <div className="editor-group">
+            <div className="editor-group" onFocusCapture={() => onFocusPreview?.('gallery')}>
               <div className="editor-group-head">
                 <h2 className="editor-group-title">Album ảnh cưới ({invitation.gallery.length})</h2>
                 <input
@@ -1018,13 +1079,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   onChange={(e) => {
                     void handleGalleryUpload(e.target.files);
                     e.target.value = '';
+                    onFocusPreview?.('gallery');
                   }}
                 />
                 <button
                   type="button"
                   id="add-gallery-photo-btn"
                   className="btn btn-primary btn-sm"
-                  onClick={() => galleryUploadRef.current?.click()}
+                  onClick={() => {
+                    onFocusPreview?.('gallery');
+                    galleryUploadRef.current?.click();
+                  }}
                   disabled={uploadBusy}
                 >
                   <Plus size={14} />
@@ -1075,7 +1140,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         className="gallery-item-anim-select"
                         aria-label="Hiệu ứng riêng cho ảnh này"
                         value={item.animation || 'inherit'}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           onChange((prev) => ({
                             ...prev,
                             gallery: prev.gallery.map((g) =>
@@ -1083,8 +1148,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                                 ? { ...g, animation: e.target.value as PhotoItemAnimation }
                                 : g
                             ),
-                          }))
-                        }
+                          }));
+                          onFocusPreview?.('gallery');
+                        }}
                       >
                         {PHOTO_ITEM_ANIMATIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -1111,13 +1177,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </div>
             </div>
 
-            <div className="editor-group">
+            <div className="editor-group" onFocusCapture={() => onFocusPreview?.('story')}>
               <div className="editor-group-head">
                 <h2 className="editor-group-title">Cột mốc chuyện tình</h2>
                 <button
                   type="button"
+                  id="add-story-milestone-btn"
                   className="btn btn-secondary btn-sm"
-                  onClick={() =>
+                  onClick={() => {
                     onChange((prev) => ({
                       ...prev,
                       story: [
@@ -1129,8 +1196,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           story: 'Kỷ niệm đẹp nhất bắt đầu từ hôm nay.',
                         },
                       ],
-                    }))
-                  }
+                    }));
+                    onFocusPreview?.('story');
+                  }}
                 >
                   <Plus size={14} />
                   <span>Thêm mốc</span>
@@ -1274,9 +1342,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <input
                   type="checkbox"
                   checked={invitation.rsvpEnabled}
-                  onChange={(e) =>
-                    onChange((prev) => ({ ...prev, rsvpEnabled: e.target.checked }))
-                  }
+                  onChange={(e) => {
+                    onChange((prev) => ({ ...prev, rsvpEnabled: e.target.checked }));
+                    if (e.target.checked) onFocusPreview?.('rsvp');
+                  }}
                 />
                 <span>Cho phép khách Xác nhận tham dự (RSVP)</span>
               </label>
@@ -1284,9 +1353,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <input
                   type="checkbox"
                   checked={invitation.guestbookEnabled}
-                  onChange={(e) =>
-                    onChange((prev) => ({ ...prev, guestbookEnabled: e.target.checked }))
-                  }
+                  onChange={(e) => {
+                    onChange((prev) => ({ ...prev, guestbookEnabled: e.target.checked }));
+                    if (e.target.checked) onFocusPreview?.('rsvp');
+                  }}
                 />
                 <span>Hiển thị Sổ Lưu Bút gửi lời chúc</span>
               </label>
@@ -1294,9 +1364,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <input
                   type="checkbox"
                   checked={invitation.giftEnabled}
-                  onChange={(e) =>
-                    onChange((prev) => ({ ...prev, giftEnabled: e.target.checked }))
-                  }
+                  onChange={(e) => {
+                    onChange((prev) => ({ ...prev, giftEnabled: e.target.checked }));
+                    if (e.target.checked) onFocusPreview?.('gift');
+                  }}
                 />
                 <span>Hiển thị Hộp Mừng Cưới &amp; mã QR</span>
               </label>
@@ -1304,7 +1375,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
             {invitation.giftEnabled && (
               <>
-                <div className="editor-group">
+                <div className="editor-group" onFocusCapture={() => onFocusPreview?.('gift')}>
                   <h2 className="editor-group-title">Tài khoản Nhà Trai</h2>
                   <label className="form-field">
                     <span>Ngân hàng</span>
