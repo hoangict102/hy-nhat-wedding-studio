@@ -19,10 +19,17 @@ import {
   PHOTO_EFFECTS,
   PHOTO_FILTERS,
   PHOTO_FRAMES,
+  PHOTO_ITEM_ANIMATIONS,
   VIET_BANKS,
   WEDDING_THEMES,
 } from '../data/themes';
-import type { GalleryPhoto, ThemeId, WeddingInvitation } from '../types/invitation';
+import type {
+  GalleryPhoto,
+  PhotoEffectStyle,
+  PhotoItemAnimation,
+  ThemeId,
+  WeddingInvitation,
+} from '../types/invitation';
 import { compressImageFile } from '../utils/imageUtils';
 
 export type EditorTab = 'style' | 'effects' | 'content' | 'gallery' | 'music' | 'gift';
@@ -65,6 +72,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const [uploadBusy, setUploadBusy] = useState(false);
   const [themeCat, setThemeCat] = useState<(typeof THEME_CATEGORIES)[number]>('Tất cả');
   const [contentSection, setContentSection] = useState<'couple' | 'event'>('couple');
+  const [newPhotoAnim, setNewPhotoAnim] = useState<PhotoItemAnimation>('zoom-fade');
 
   const handleSelectTheme = (tid: ThemeId) => {
     const spec = WEDDING_THEMES[tid];
@@ -84,7 +92,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     if (!file) return;
     setUploadBusy(true);
     try {
-      const compressed = await compressImageFile(file, 1400, 0.85);
+      const compressed = await compressImageFile(file, 1280, 0.84);
       onChange((prev) => ({ ...prev, heroPhoto: compressed }));
     } finally {
       setUploadBusy(false);
@@ -97,11 +105,12 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     try {
       const newItems: GalleryPhoto[] = [];
       for (const file of Array.from(files).slice(0, 6)) {
-        const compressed = await compressImageFile(file, 1280, 0.82);
+        const compressed = await compressImageFile(file, 1120, 0.8);
         newItems.push({
           id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           url: compressed,
           caption: file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '),
+          animation: newPhotoAnim,
         });
       }
       onChange((prev) => ({
@@ -178,6 +187,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       </div>
                       <strong>{t.name}</strong>
                       <small>{t.subtitle}</small>
+                      <span className="theme-motion-chip">✦ {t.motionSummary}</span>
                     </button>
                   );
                 })}
@@ -602,10 +612,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         {activeTab === 'gallery' && (
           <div className="editor-section-stack">
             <div className="editor-group">
-              <h2 className="editor-group-title">Ảnh bìa chính</h2>
+              <h2 className="editor-group-title">Ảnh bìa chính &amp; Hiệu ứng</h2>
               <div className="hero-upload-row">
                 <img src={invitation.heroPhoto} alt="Ảnh bìa" className="hero-thumb" />
-                <div>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <input
                     ref={heroUploadRef}
                     type="file"
@@ -625,7 +635,25 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     <Upload size={14} />
                     <span>{uploadBusy ? 'Đang xử lý...' : 'Thay ảnh bìa'}</span>
                   </button>
-                  <p className="field-help">Tự động tối ưu dung lượng cho di động.</p>
+                  <label className="form-field">
+                    <span>Hiệu ứng ảnh bìa</span>
+                    <select
+                      id="hero-photo-anim-select"
+                      value={invitation.photoEffect}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          photoEffect: e.target.value as PhotoEffectStyle,
+                        }))
+                      }
+                    >
+                      {PHOTO_EFFECTS.map((ef) => (
+                        <option key={ef.id} value={ef.id}>
+                          {ef.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </div>
             </div>
@@ -646,32 +674,77 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 />
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  id="add-gallery-photo-btn"
+                  className="btn btn-primary btn-sm"
                   onClick={() => galleryUploadRef.current?.click()}
                   disabled={uploadBusy}
                 >
                   <Plus size={14} />
-                  <span>Thêm ảnh</span>
+                  <span>{uploadBusy ? 'Đang tải...' : 'Thêm ảnh'}</span>
                 </button>
+              </div>
+
+              {/* Animation Picker When Adding New Photos */}
+              <div className="upload-anim-box">
+                <label className="form-field">
+                  <span>
+                    <Sparkles size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                    Hiệu ứng animation khi thêm ảnh mới
+                  </span>
+                  <select
+                    id="new-photo-anim-select"
+                    value={newPhotoAnim}
+                    onChange={(e) => setNewPhotoAnim(e.target.value as PhotoItemAnimation)}
+                  >
+                    {PHOTO_ITEM_ANIMATIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label} — {opt.desc}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
               <div className="gallery-editor-list">
                 {invitation.gallery.map((item) => (
-                  <div key={item.id} className="gallery-editor-item">
+                  <div key={item.id} className="gallery-editor-item is-enhanced">
                     <img src={item.url} alt={item.caption} />
-                    <input
-                      type="text"
-                      value={item.caption}
-                      placeholder="Chú thích ảnh..."
-                      onChange={(e) =>
-                        onChange((prev) => ({
-                          ...prev,
-                          gallery: prev.gallery.map((g) =>
-                            g.id === item.id ? { ...g, caption: e.target.value } : g
-                          ),
-                        }))
-                      }
-                    />
+                    <div className="gallery-item-fields">
+                      <input
+                        type="text"
+                        value={item.caption}
+                        placeholder="Chú thích ảnh..."
+                        onChange={(e) =>
+                          onChange((prev) => ({
+                            ...prev,
+                            gallery: prev.gallery.map((g) =>
+                              g.id === item.id ? { ...g, caption: e.target.value } : g
+                            ),
+                          }))
+                        }
+                      />
+                      <select
+                        className="gallery-item-anim-select"
+                        aria-label="Hiệu ứng riêng cho ảnh này"
+                        value={item.animation || 'inherit'}
+                        onChange={(e) =>
+                          onChange((prev) => ({
+                            ...prev,
+                            gallery: prev.gallery.map((g) =>
+                              g.id === item.id
+                                ? { ...g, animation: e.target.value as PhotoItemAnimation }
+                                : g
+                            ),
+                          }))
+                        }
+                      >
+                        {PHOTO_ITEM_ANIMATIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            ✦ {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <button
                       type="button"
                       className="icon-btn danger"

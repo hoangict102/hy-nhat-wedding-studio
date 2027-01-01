@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, ExternalLink, FolderOpen, Music, Trash2, Users, X } from 'lucide-react';
 import type { SavedInvitationSummary } from '../types/invitation';
 import { generateQrDataUrl } from '../utils/qrUtils';
@@ -26,6 +27,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     void generateQrDataUrl(fullUrl, '#8E292B').then(setQrUrl);
   }, [fullUrl]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(fullUrl);
@@ -36,10 +45,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
-  return (
-    <div className="studio-modal-backdrop" onClick={onClose}>
+  return createPortal(
+    <div className="studio-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div className="studio-modal" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Đóng">
+        <button
+          type="button"
+          className="modal-close-btn"
+          onClick={onClose}
+          aria-label="Đóng hộp thoại chia sẻ"
+        >
           <X size={18} />
         </button>
 
@@ -73,11 +87,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             <span>Mở trang thiệp khách mời</span>
           </button>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Tiếp tục chỉnh sửa
+            Quay lại chỉnh sửa thiệp
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
@@ -96,10 +111,23 @@ export const SavedInvitationsModal: React.FC<SavedDrawerProps> = ({
   onDelete,
   onOpenPublic,
 }) => {
-  return (
-    <div className="studio-modal-backdrop" onClick={onClose}>
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div className="studio-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div className="studio-modal studio-modal-wide" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Đóng">
+        <button
+          type="button"
+          className="modal-close-btn"
+          onClick={onClose}
+          aria-label="Đóng kho lưu trữ"
+        >
           <X size={18} />
         </button>
 
@@ -167,6 +195,7 @@ export const SavedInvitationsModal: React.FC<SavedDrawerProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

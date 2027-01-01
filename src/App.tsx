@@ -7,6 +7,7 @@ import {
   Monitor,
   Music,
   Palette,
+  RotateCcw,
   Scissors,
   Send,
   Smartphone,
@@ -71,6 +72,7 @@ export const App: React.FC = () => {
   const [editorTab, setEditorTab] = useState<EditorTab>('style');
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('mobile');
   const [envelopeTriggerKey, setEnvelopeTriggerKey] = useState(0);
+  const [replayTriggerKey, setReplayTriggerKey] = useState(0);
 
   // Publishing & saved list
   const [isSaving, setIsSaving] = useState(false);
@@ -515,6 +517,21 @@ export const App: React.FC = () => {
               <div className="preview-controls">
                 <button
                   type="button"
+                  id="replay-animations-btn"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    const vp = document.querySelector('.preview-viewport-scroll');
+                    if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+                    setReplayTriggerKey((k) => k + 1);
+                  }}
+                  title="Phát lại toàn bộ hiệu ứng chữ và chuyển động cuộn của mẫu thiệp này"
+                >
+                  <RotateCcw size={14} />
+                  <span>Phát lại hiệu ứng</span>
+                </button>
+
+                <button
+                  type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => setEnvelopeTriggerKey((k) => k + 1)}
                   title="Xem thử hiệu ứng chạm dấu sáp mở phong bì"
@@ -556,6 +573,7 @@ export const App: React.FC = () => {
                 <InvitationPreview
                   invitation={invitation}
                   envelopeTriggerKey={envelopeTriggerKey}
+                  replayTriggerKey={replayTriggerKey}
                   onAddWish={async (w) => {
                     const entry = {
                       id: `preview-${Date.now()}`,

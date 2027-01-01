@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowDown,
+  ArrowLeft,
   Calendar,
   Check,
   Clock,
@@ -50,6 +52,7 @@ interface InvitationPreviewProps {
     note: string;
   }) => Promise<void>;
   envelopeTriggerKey?: number;
+  replayTriggerKey?: number;
 }
 
 export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
@@ -59,6 +62,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   onAddWish,
   onSubmitRsvp,
   envelopeTriggerKey = 0,
+  replayTriggerKey = 0,
 }) => {
   const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['nhat-binh-do'];
   const dateInfo = useMemo(() => formatVietnameseDate(invitation.eventDate), [invitation.eventDate]);
@@ -88,6 +92,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const [isSealed, setIsSealed] = useState(startSealed && invitation.envelopeEnabled);
   const [isOpening, setIsOpening] = useState(false);
   const [autoScrolling, setAutoScrolling] = useState(false);
+  const [localReplayCount, setLocalReplayCount] = useState(0);
 
   // Interactive 3D tilt state for tilt-float hero photo effect
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
@@ -131,12 +136,36 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const [wishBusy, setWishBusy] = useState(false);
   const [wishSent, setWishSent] = useState(false);
 
+  // Escape key closes QR Gift Modal or Lightbox cleanly
+  useEffect(() => {
+    if (!showGiftModal && !lightboxPhoto) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowGiftModal(false);
+        setLightboxPhoto(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showGiftModal, lightboxPhoto]);
+
+  // Stop audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, []);
+
   // Re-trigger wax-seal envelope when user clicks "Thử mở phong bì"
   useEffect(() => {
     if (envelopeTriggerKey > 0) {
       setIsSealed(true);
       setIsOpening(false);
       setAutoScrolling(false);
+      setShowGiftModal(false);
+      setLightboxPhoto(null);
       if (audioRef.current) {
         audioRef.current.pause();
         setIsPlayingMusic(false);
@@ -144,7 +173,59 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     }
   }, [envelopeTriggerKey]);
 
-  // Smooth auto-scroll feature (like thiepdep.online)
+  // True Scroll-Triggered Reveal Engine (works in both Studio embedded viewport & public full-page)
+  useEffect(() => {
+    const rootEl = canvasRootRef.current;
+    if (!rootEl || isSealed) return;
+
+    const targets = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('[data-scroll-reveal], [data-text-reveal]')
+    );
+    if (targets.length === 0) return;
+
+    // Reset all targets briefly so switching theme or clicking "Phát lại hiệu ứng" visibly replays
+    targets.forEach((el) => el.removeAttribute('data-revealed'));
+
+    const scrollParent = isPublicView
+      ? null
+      : (rootEl.closest('.preview-viewport-scroll') as HTMLElement | null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-revealed', 'true');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        root: scrollParent,
+        rootMargin: '40px 0px -2% 0px',
+        threshold: 0.01,
+      }
+    );
+
+    const rafId = requestAnimationFrame(() => {
+      targets.forEach((el) => observer.observe(el));
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [
+    theme.id,
+    isSealed,
+    isPublicView,
+    galleryLayout,
+    replayTriggerKey,
+    localReplayCount,
+    invitation.gallery.length,
+    invitation.story.length,
+  ]);
+
+  // Smooth auto-scroll feature
   useEffect(() => {
     if (!autoScrolling || isSealed) return;
     let rafId = 0;
@@ -160,14 +241,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           setAutoScrolling(false);
           return;
         }
-        window.scrollBy(0, 0.75);
+        window.scrollBy(0, 0.85);
       } else {
         const el = scrollTarget as HTMLElement;
         if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
           setAutoScrolling(false);
           return;
         }
-        el.scrollTop += 0.75;
+        el.scrollTop += 0.85;
       }
       rafId = requestAnimationFrame(step);
     };
@@ -316,6 +397,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     window.setTimeout(() => {
       setIsSealed(false);
       setIsOpening(false);
+      setLocalReplayCount((c) => c + 1);
     }, 760);
   };
 
@@ -386,6 +468,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
   const initials = `${(invitation.groomShort || 'Q').trim().charAt(0).toUpperCase()} & ${(invitation.brideShort || 'V').trim().charAt(0).toUpperCase()}`;
   const heroSrc = invitation.heroPhoto || `${import.meta.env.BASE_URL}images/hero-couple.jpg`;
+  const animKey = `${theme.id}-${replayTriggerKey}-${localReplayCount}`;
 
   const themeStyle = {
     '--inv-bg': theme.vars.bg,
@@ -405,7 +488,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
   const renderHeroPhotoElement = () => (
     <div
-      key={`${photoFrame}-${photoEffect}-${photoFilter}`}
+      key={`${animKey}-${photoFrame}-${photoEffect}-${photoFilter}`}
       className={`hero-photo-shell frame-${photoFrame} fx-${photoEffect}`}
       onPointerMove={handleHeroPointerMove}
       onPointerLeave={handleHeroPointerLeave}
@@ -485,15 +568,15 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   );
 
   const renderHeroHeader = () => {
-    // 1. NHẬT BÌNH ĐỎ — IMPERIAL HERITAGE (INSPIRED BY THIEPDEP.ONLINE)
+    // 1. NHẬT BÌNH ĐỎ — IMPERIAL HERITAGE
     if (theme.heroLayout === 'nhat-binh-imperial') {
       return (
-        <header className="inv-hero hero-layout-nhat-binh">
+        <header key={animKey} className="inv-hero hero-layout-nhat-binh">
           <BlossomBranchSvg className="nb-blossom-tl" />
           <RedLanternSvg className="nb-lantern-tr" />
           <AuspiciousCloudSvg className="nb-cloud-bg" />
 
-          <div className="nb-top-names">
+          <div className="nb-top-names hero-text-enter">
             {invitation.groomShort.toUpperCase()} <span>&amp;</span>{' '}
             {invitation.brideShort.toUpperCase()}
           </div>
@@ -511,7 +594,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             {renderHeroPhotoElement()}
           </div>
 
-          <div className="inv-date-ribbon nb-date-ribbon">
+          <div className="inv-date-ribbon nb-date-ribbon hero-text-enter hero-delay-2">
             <span>{dateInfo.weekday}</span>
             <span className="inv-ribbon-dot" />
             <strong>
@@ -520,7 +603,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           </div>
 
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -529,18 +614,18 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 2. SONG HỶ ĐỎ — ROYAL CRIMSON ARCH
     if (theme.heroLayout === 'song-hy-crimson') {
       return (
-        <header className="inv-hero hero-layout-song-hy">
-          <div className="songhy-glow-emblem" aria-hidden="true">
+        <header key={animKey} className="inv-hero hero-layout-song-hy">
+          <div className="songhy-glow-emblem hero-text-enter" aria-hidden="true">
             囍
           </div>
-          <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-          <h1 className="inv-couple-heading songhy-heading">
+          <p className="inv-ceremony-tag hero-text-enter hero-delay-1">{invitation.ceremonyType}</p>
+          <h1 className="inv-couple-heading songhy-heading hero-text-enter hero-delay-2">
             <span>{invitation.groomShort}</span>
             <em className="inv-amp">&amp;</em>
             <span>{invitation.brideShort}</span>
           </h1>
           <div className="songhy-arch-outer">{renderHeroPhotoElement()}</div>
-          <div className="songhy-date-bar">
+          <div className="songhy-date-bar hero-text-enter hero-delay-3">
             <span>{dateInfo.weekday}</span>
             <span>✦</span>
             <strong>
@@ -548,7 +633,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             </strong>
           </div>
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -557,18 +644,18 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 3. VƯỜN KÍNH XANH — FROSTED GLASS BOTANICAL ARCH
     if (theme.heroLayout === 'glass-garden') {
       return (
-        <header className="inv-hero hero-layout-glass-garden">
+        <header key={animKey} className="inv-hero hero-layout-glass-garden">
           <BotanicalSprigSvg className="glass-sprig-tl" />
           <BotanicalSprigSvg className="glass-sprig-br" />
 
           <div className="glass-pavilion-card">
-            <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-            <h1 className="inv-couple-heading">
+            <p className="inv-ceremony-tag hero-text-enter">{invitation.ceremonyType}</p>
+            <h1 className="inv-couple-heading hero-text-enter hero-delay-1">
               <span>{invitation.groomShort}</span>
               <em className="inv-amp">&amp;</em>
               <span>{invitation.brideShort}</span>
             </h1>
-            <div className="inv-date-ribbon">
+            <div className="inv-date-ribbon hero-text-enter hero-delay-2">
               <span>{dateInfo.weekday}</span>
               <span className="inv-ribbon-dot" />
               <strong>
@@ -577,7 +664,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             </div>
             {renderHeroPhotoElement()}
             {invitation.openingQuote && (
-              <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+              <blockquote className="inv-quote hero-text-enter hero-delay-3">
+                “{invitation.openingQuote}”
+              </blockquote>
             )}
           </div>
         </header>
@@ -587,18 +676,18 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 4. LỤA NẮNG TEM THƯ — POSTAGE STAMP & SILK SUNLIGHT
     if (theme.heroLayout === 'postage-silk') {
       return (
-        <header className="inv-hero hero-layout-postage">
+        <header key={animKey} className="inv-hero hero-layout-postage">
           <div className="silk-sunlight-shadow" aria-hidden="true" />
-          <p className="postage-airmail-tag mono">PAR AVION · SAVE THE DATE</p>
-          <h1 className="postage-script-heading">
+          <p className="postage-airmail-tag mono hero-text-enter">PAR AVION · SAVE THE DATE</p>
+          <h1 className="postage-script-heading hero-text-enter hero-delay-1">
             {invitation.groomShort} <em>&amp;</em> {invitation.brideShort}
           </h1>
-          <p className="postage-sub-date">
-            {dateInfo.fullText}
-          </p>
+          <p className="postage-sub-date hero-text-enter hero-delay-2">{dateInfo.fullText}</p>
           {renderHeroPhotoElement()}
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -607,23 +696,25 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 5. VOGUE POSTER EDITORIAL COVER
     if (theme.heroLayout === 'vogue-poster') {
       return (
-        <header className="inv-hero hero-layout-vogue">
-          <div className="vogue-masthead-bar mono">
+        <header key={animKey} className="inv-hero hero-layout-vogue">
+          <div className="vogue-masthead-bar mono hero-text-enter">
             <span>ISSUE NO. 01</span>
             <span>{invitation.ceremonyType.toUpperCase()}</span>
             <span>{dateInfo.year}</span>
           </div>
-          <h1 className="vogue-title">
+          <h1 className="vogue-title hero-text-enter hero-delay-1">
             <span>{invitation.groomShort}</span>
             <em>&amp;</em>
             <span>{invitation.brideShort}</span>
           </h1>
-          <div className="vogue-sub-strip">
+          <div className="vogue-sub-strip hero-text-enter hero-delay-2">
             <span>{dateInfo.fullText}</span>
           </div>
           {renderHeroPhotoElement()}
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -632,7 +723,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 6. MAGAZINE FULL-BLEED GARDEN COVER
     if (theme.heroLayout === 'magazine-cover' && photoFrame === 'full-bleed') {
       return (
-        <header className="inv-hero hero-layout-magazine">
+        <header key={animKey} className="inv-hero hero-layout-magazine">
           <div
             key={`mag-${photoEffect}-${photoFilter}`}
             className={`magazine-cover-wrap fx-${photoEffect}`}
@@ -647,17 +738,21 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
             <span className="photo-fx-sheen" aria-hidden="true" />
             <div className="magazine-cover-scrim" />
             <div className="magazine-cover-content">
-              <p className="magazine-kicker">{invitation.ceremonyType.toUpperCase()}</p>
-              <h1 className="magazine-couple">
+              <p className="magazine-kicker hero-text-enter">
+                {invitation.ceremonyType.toUpperCase()}
+              </p>
+              <h1 className="magazine-couple hero-text-enter hero-delay-1">
                 {invitation.groomShort} <em>&amp;</em> {invitation.brideShort}
               </h1>
-              <p className="magazine-date">
+              <p className="magazine-date hero-text-enter hero-delay-2">
                 {dateInfo.weekday} · {dateInfo.day}.{dateInfo.month}.{dateInfo.year}
               </p>
             </div>
           </div>
           {invitation.openingQuote && (
-            <blockquote className="inv-quote magazine-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote magazine-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -666,23 +761,25 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 7. INDOCHINE HERITAGE FRAME
     if (theme.heroLayout === 'indochine-frame') {
       return (
-        <header className="inv-hero hero-layout-indochine">
+        <header key={animKey} className="inv-hero hero-layout-indochine">
           <div className="indochine-banner">
             <div className="indochine-banner-inner">
-              <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-              <h1 className="inv-couple-heading indochine-names">
+              <p className="inv-ceremony-tag hero-text-enter">{invitation.ceremonyType}</p>
+              <h1 className="inv-couple-heading indochine-names hero-text-enter hero-delay-1">
                 <span>{invitation.groomShort}</span>
                 <em className="inv-amp">&amp;</em>
                 <span>{invitation.brideShort}</span>
               </h1>
-              <div className="indochine-date-pill">
+              <div className="indochine-date-pill hero-text-enter hero-delay-2">
                 {dateInfo.day} · {dateInfo.month} · {dateInfo.year}
               </div>
             </div>
           </div>
           <div className="indochine-photo-overlap">{renderHeroPhotoElement()}</div>
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -691,19 +788,19 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 8. CINEMA NOCTURNE
     if (theme.heroLayout === 'cinema-nocturne') {
       return (
-        <header className="inv-hero hero-layout-nocturne">
-          <div className="nocturne-star-crest">
+        <header key={animKey} className="inv-hero hero-layout-nocturne">
+          <div className="nocturne-star-crest hero-text-enter">
             <Sparkles size={15} />
             <span>{initials}</span>
             <Sparkles size={15} />
           </div>
-          <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-          <h1 className="inv-couple-heading">
+          <p className="inv-ceremony-tag hero-text-enter hero-delay-1">{invitation.ceremonyType}</p>
+          <h1 className="inv-couple-heading hero-text-enter hero-delay-2">
             <span>{invitation.groomShort}</span>
             <em className="inv-amp">&amp;</em>
             <span>{invitation.brideShort}</span>
           </h1>
-          <div className="inv-date-ribbon">
+          <div className="inv-date-ribbon hero-text-enter hero-delay-2">
             <span>{dateInfo.weekday}</span>
             <span className="inv-ribbon-dot" />
             <strong>
@@ -712,7 +809,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           </div>
           {renderHeroPhotoElement()}
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
@@ -721,38 +820,40 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     // 9. POLAROID SCRAPBOOK
     if (theme.heroLayout === 'polaroid-scrapbook') {
       return (
-        <header className="inv-hero hero-layout-scrapbook">
-          <div className="film-top-tag mono">
+        <header key={animKey} className="inv-hero hero-layout-scrapbook">
+          <div className="film-top-tag mono hero-text-enter">
             <span>KODAK PORTRA 400</span>
             <span>
               EXP {dateInfo.day}/{dateInfo.month}
             </span>
           </div>
-          <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-          <h1 className="inv-couple-heading scrapbook-heading">
+          <p className="inv-ceremony-tag hero-text-enter hero-delay-1">{invitation.ceremonyType}</p>
+          <h1 className="inv-couple-heading scrapbook-heading hero-text-enter hero-delay-2">
             <span>{invitation.groomShort}</span>
             <em className="inv-amp">&amp;</em>
             <span>{invitation.brideShort}</span>
           </h1>
           {renderHeroPhotoElement()}
           {invitation.openingQuote && (
-            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+            <blockquote className="inv-quote hero-text-enter hero-delay-3">
+              “{invitation.openingQuote}”
+            </blockquote>
           )}
         </header>
       );
     }
 
-    // 10. DEFAULT / ARCH CLASSIC / OVAL CAMEO / COASTAL WINDOW
+    // 10. ARCH CLASSIC / OVAL CAMEO / COASTAL WINDOW
     return (
-      <header className={`inv-hero hero-layout-${theme.heroLayout}`}>
-        <div className="inv-monogram-badge">{initials}</div>
-        <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-        <h1 className="inv-couple-heading">
+      <header key={animKey} className={`inv-hero hero-layout-${theme.heroLayout}`}>
+        <div className="inv-monogram-badge hero-text-enter">{initials}</div>
+        <p className="inv-ceremony-tag hero-text-enter hero-delay-1">{invitation.ceremonyType}</p>
+        <h1 className="inv-couple-heading hero-text-enter hero-delay-2">
           <span>{invitation.groomShort}</span>
           <em className="inv-amp">&amp;</em>
           <span>{invitation.brideShort}</span>
         </h1>
-        <div className="inv-date-ribbon">
+        <div className="inv-date-ribbon hero-text-enter hero-delay-2">
           <span>{dateInfo.weekday}</span>
           <span className="inv-ribbon-dot" />
           <strong>
@@ -761,7 +862,9 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </div>
         {renderHeroPhotoElement()}
         {invitation.openingQuote && (
-          <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          <blockquote className="inv-quote hero-text-enter hero-delay-3">
+            “{invitation.openingQuote}”
+          </blockquote>
         )}
       </header>
     );
@@ -770,6 +873,8 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   return (
     <div
       ref={canvasRootRef}
+      data-text-anim={theme.textAnim}
+      data-scroll-anim={theme.scrollAnim}
       className={`invitation-canvas theme-${theme.id} ${
         isPublicView ? 'is-public-page' : 'is-embedded-preview'
       } ${isSealed ? 'is-sealed-mode' : ''}`}
@@ -925,16 +1030,20 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       {renderHeroHeader()}
 
       {/* 2. FAMILY & FORMAL INVITATION */}
-      <section className="inv-section inv-family-section">
+      <section className="inv-section inv-family-section" data-scroll-reveal>
         <div className="inv-ornament-line">
           <span />
           <Heart size={14} />
           <span />
         </div>
-        <p className="inv-section-kicker">THÔNG TIN LỄ CƯỚI</p>
-        <h2 className="inv-section-title">Hai Họ Trăm Năm</h2>
+        <p className="inv-section-kicker" data-text-reveal>
+          THÔNG TIN LỄ CƯỚI
+        </p>
+        <h2 className="inv-section-title" data-text-reveal>
+          Hai Họ Trăm Năm
+        </h2>
 
-        <div className={`inv-parents-grid ${isHeritageTheme ? 'has-lattice' : ''}`}>
+        <div className={`inv-parents-grid ${isHeritageTheme ? 'has-lattice' : ''}`} data-scroll-reveal>
           {isHeritageTheme && <LatticeCorners />}
           <div className="inv-parent-col">
             <span className="inv-family-label">NHÀ TRAI</span>
@@ -951,15 +1060,23 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           </div>
         </div>
 
-        {invitation.coupleNote && <p className="inv-couple-note">{invitation.coupleNote}</p>}
+        {invitation.coupleNote && (
+          <p className="inv-couple-note" data-text-reveal>
+            {invitation.coupleNote}
+          </p>
+        )}
       </section>
 
       {/* 3. SCHEDULE, REAL MONTHLY CALENDAR, COUNTDOWN & VENUE */}
-      <section className="inv-section inv-event-section">
-        <p className="inv-section-kicker">THỜI GIAN &amp; ĐỊA ĐIỂM</p>
-        <h2 className="inv-section-title">Thông Tin Tiệc Cưới</h2>
+      <section className="inv-section inv-event-section" data-scroll-reveal>
+        <p className="inv-section-kicker" data-text-reveal>
+          THỜI GIAN &amp; ĐỊA ĐIỂM
+        </p>
+        <h2 className="inv-section-title" data-text-reveal>
+          Thông Tin Tiệc Cưới
+        </h2>
 
-        <div className={`inv-date-card ${isHeritageTheme ? 'has-lattice' : ''}`}>
+        <div className={`inv-date-card ${isHeritageTheme ? 'has-lattice' : ''}`} data-scroll-reveal>
           {isHeritageTheme && <LatticeCorners />}
           <div className="inv-date-big">
             <span className="inv-date-weekday">{dateInfo.weekday}</span>
@@ -1005,15 +1122,17 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           )}
         </div>
 
-        {/* Real Monthly Calendar with Heart Badge (inspired by thiepdep.online) */}
-        <WeddingMonthCalendar
-          eventDate={invitation.eventDate}
-          ceremonyTime={invitation.ceremonyTime}
-          title={`${invitation.ceremonyType} ${invitation.groomShort} & ${invitation.brideShort}`}
-          location={`${invitation.venueName}, ${invitation.venueAddress}`}
-        />
+        {/* Real Monthly Calendar with Heart Badge */}
+        <div data-scroll-reveal>
+          <WeddingMonthCalendar
+            eventDate={invitation.eventDate}
+            ceremonyTime={invitation.ceremonyTime}
+            title={`${invitation.ceremonyType} ${invitation.groomShort} & ${invitation.brideShort}`}
+            location={`${invitation.venueName}, ${invitation.venueAddress}`}
+          />
+        </div>
 
-        <div className="inv-venue-card">
+        <div className="inv-venue-card" data-scroll-reveal>
           <MapPin size={18} className="inv-venue-icon" />
           <h3>{invitation.venueName}</h3>
           {invitation.venueHall && <p className="inv-venue-hall">{invitation.venueHall}</p>}
@@ -1032,7 +1151,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </div>
 
         {invitation.dressCodeColors.length > 0 && (
-          <div className="inv-dresscode">
+          <div className="inv-dresscode" data-scroll-reveal>
             <span className="inv-dresscode-title">DRESS CODE</span>
             <div className="inv-swatches">
               {invitation.dressCodeColors.map((hex, i) => (
@@ -1051,12 +1170,21 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* 4. LOVE STORY */}
       {invitation.story.length > 0 && (
-        <section className="inv-section inv-story-section">
-          <p className="inv-section-kicker">HÀNH TRÌNH YÊU THƯƠNG</p>
-          <h2 className="inv-section-title">Chuyện Tình Chúng Mình</h2>
+        <section className="inv-section inv-story-section" data-scroll-reveal>
+          <p className="inv-section-kicker" data-text-reveal>
+            HÀNH TRÌNH YÊU THƯƠNG
+          </p>
+          <h2 className="inv-section-title" data-text-reveal>
+            Chuyện Tình Chúng Mình
+          </h2>
           <div className="inv-timeline">
-            {invitation.story.map((item) => (
-              <article key={item.id} className="inv-timeline-item">
+            {invitation.story.map((item, idx) => (
+              <article
+                key={item.id}
+                className="inv-timeline-item"
+                data-scroll-reveal
+                style={{ '--reveal-delay': `${idx * 100}ms` } as React.CSSProperties}
+              >
                 <div className="inv-timeline-dot" />
                 <div className="inv-timeline-body">
                   <span className="inv-timeline-date">{item.date}</span>
@@ -1069,7 +1197,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </section>
       )}
 
-      {/* 5. INTERACTIVE PHOTO GALLERY (5 MODES INCLUDING 3D COVERFLOW) */}
+      {/* 5. INTERACTIVE PHOTO GALLERY (5 MODES + PER-PHOTO ANIMATIONS) */}
       <PhotoGallerySection
         photos={invitation.gallery}
         layout={galleryLayout}
@@ -1080,13 +1208,16 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* 6. WEDDING GIFT BOX WITH OVERLAPPING TILTED LÌ XÌ ENVELOPES */}
       {invitation.giftEnabled && (invitation.groomGift.enabled || invitation.brideGift.enabled) && (
-        <section className="inv-section inv-gift-section">
+        <section className="inv-section inv-gift-section" data-scroll-reveal>
           <div className="inv-gift-box">
-            <h2 className="inv-section-title">{invitation.giftTitle || 'Hộp Quà Mừng'}</h2>
+            <h2 className="inv-section-title" data-text-reveal>
+              {invitation.giftTitle || 'Hộp Quà Mừng'}
+            </h2>
             <p>{invitation.giftNote}</p>
 
             <button
               type="button"
+              id="open-gift-lixi-btn"
               className="lixi-stack-btn"
               onClick={() => setShowGiftModal(true)}
               aria-label="Nhấn để mở Hộp Quà Mừng"
@@ -1111,6 +1242,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
             <button
               type="button"
+              id="open-gift-modal-btn"
               className="inv-solid-btn"
               onClick={() => setShowGiftModal(true)}
             >
@@ -1123,9 +1255,13 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* 7. RSVP FORM */}
       {invitation.rsvpEnabled && (
-        <section className="inv-section inv-rsvp-section">
-          <p className="inv-section-kicker">PHÚC ĐÁP THAM DỰ</p>
-          <h2 className="inv-section-title">Xác Nhận Tham Dự</h2>
+        <section className="inv-section inv-rsvp-section" data-scroll-reveal>
+          <p className="inv-section-kicker" data-text-reveal>
+            PHÚC ĐÁP THAM DỰ
+          </p>
+          <h2 className="inv-section-title" data-text-reveal>
+            Xác Nhận Tham Dự
+          </h2>
 
           {rsvpSubmitted ? (
             <div className="inv-thankyou-card">
@@ -1218,9 +1354,13 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* 8. GUESTBOOK WISHES */}
       {invitation.guestbookEnabled && (
-        <section className="inv-section inv-wishes-section">
-          <p className="inv-section-kicker">SỔ LƯU BÚT</p>
-          <h2 className="inv-section-title">Gửi Lời Chúc Phúc</h2>
+        <section className="inv-section inv-wishes-section" data-scroll-reveal>
+          <p className="inv-section-kicker" data-text-reveal>
+            SỔ LƯU BÚT
+          </p>
+          <h2 className="inv-section-title" data-text-reveal>
+            Gửi Lời Chúc Phúc
+          </h2>
 
           <form className="inv-form" onSubmit={(e) => void handleWishFormSubmit(e)}>
             <div className="inv-form-row">
@@ -1254,7 +1394,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
           <div className="inv-wishes-list">
             {(invitation.wishes || []).map((w: GuestWish) => (
-              <article key={w.id} className="inv-wish-card">
+              <article key={w.id} className="inv-wish-card" data-scroll-reveal>
                 <div className="inv-wish-head">
                   <strong>{w.author}</strong>
                   <span>{w.relation}</span>
@@ -1267,7 +1407,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
       )}
 
       {/* FOOTER */}
-      <footer className="inv-footer">
+      <footer className="inv-footer" data-scroll-reveal>
         <div className="inv-monogram-badge small">{isHeritageTheme ? '囍' : initials}</div>
         <p className="inv-footer-names">
           {invitation.groomShort} &amp; {invitation.brideShort}
@@ -1275,79 +1415,137 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         <p className="inv-footer-sub">Sự hiện diện của Quý vị là niềm vinh hạnh của gia đình chúng tôi!</p>
       </footer>
 
-      {/* LIGHTBOX */}
-      {lightboxPhoto && (
-        <div className="inv-modal-backdrop" onClick={() => setLightboxPhoto(null)}>
-          <div className="inv-lightbox" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="inv-modal-close"
-              onClick={() => setLightboxPhoto(null)}
-              aria-label="Đóng ảnh"
-            >
-              <X size={20} />
-            </button>
-            <img src={lightboxPhoto.url} alt={lightboxPhoto.caption} />
-            {lightboxPhoto.caption && <p>{lightboxPhoto.caption}</p>}
-          </div>
-        </div>
-      )}
-
-      {/* GIFT QR MODAL */}
-      {showGiftModal && (
-        <div className="inv-modal-backdrop" onClick={() => setShowGiftModal(false)}>
-          <div className="inv-gift-modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="inv-modal-close"
-              onClick={() => setShowGiftModal(false)}
-              aria-label="Đóng hộp mừng cưới"
-            >
-              <X size={18} />
-            </button>
-            <h3>{invitation.giftTitle || 'Hộp Quà Mừng'}</h3>
-            <p className="inv-gift-modal-sub">{invitation.giftNote}</p>
-
-            <div className="inv-gift-cards">
-              {invitation.groomGift.enabled && (
-                <div className="inv-bank-card">
-                  <span className="inv-bank-label">{invitation.groomGift.label}</span>
-                  {groomQr && <img src={groomQr} alt="QR Mừng cưới Chú Rể" className="inv-qr-img" />}
-                  <strong>{invitation.groomGift.bankName}</strong>
-                  <p className="mono">{invitation.groomGift.accountNumber}</p>
-                  <small>{invitation.groomGift.accountHolder}</small>
-                  <button
-                    type="button"
-                    className="inv-copy-btn"
-                    onClick={() => void copyText(invitation.groomGift.accountNumber, 'groom')}
-                  >
-                    {copiedKey === 'groom' ? <Check size={13} /> : <Copy size={13} />}
-                    <span>{copiedKey === 'groom' ? 'Đã sao chép' : 'Sao chép STK'}</span>
-                  </button>
-                </div>
-              )}
-
-              {invitation.brideGift.enabled && (
-                <div className="inv-bank-card">
-                  <span className="inv-bank-label">{invitation.brideGift.label}</span>
-                  {brideQr && <img src={brideQr} alt="QR Mừng cưới Cô Dâu" className="inv-qr-img" />}
-                  <strong>{invitation.brideGift.bankName}</strong>
-                  <p className="mono">{invitation.brideGift.accountNumber}</p>
-                  <small>{invitation.brideGift.accountHolder}</small>
-                  <button
-                    type="button"
-                    className="inv-copy-btn"
-                    onClick={() => void copyText(invitation.brideGift.accountNumber, 'bride')}
-                  >
-                    {copiedKey === 'bride' ? <Check size={13} /> : <Copy size={13} />}
-                    <span>{copiedKey === 'bride' ? 'Đã sao chép' : 'Sao chép STK'}</span>
-                  </button>
-                </div>
-              )}
+      {/* LIGHTBOX (PORTAL TO BODY — NEVER CLIPPED OR TRAPPED) */}
+      {lightboxPhoto &&
+        createPortal(
+          <div
+            className="inv-modal-backdrop"
+            style={themeStyle}
+            onClick={() => setLightboxPhoto(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Xem ảnh phóng to"
+          >
+            <div className="inv-lightbox" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                id="close-lightbox-btn"
+                className="inv-modal-close"
+                onClick={() => setLightboxPhoto(null)}
+                aria-label="Đóng ảnh"
+              >
+                <X size={20} />
+              </button>
+              <img src={lightboxPhoto.url} alt={lightboxPhoto.caption} />
+              {lightboxPhoto.caption && <p>{lightboxPhoto.caption}</p>}
+              <div className="inv-lightbox-footer">
+                <button
+                  type="button"
+                  className="inv-back-pill"
+                  onClick={() => setLightboxPhoto(null)}
+                >
+                  <ArrowLeft size={14} />
+                  <span>Quay lại thiệp</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
+
+      {/* GIFT QR MODAL (PORTAL TO BODY WITH VISIBLE CLOSE + BACK BUTTON + ESC) */}
+      {showGiftModal &&
+        createPortal(
+          <div
+            className="inv-modal-backdrop"
+            style={themeStyle}
+            onClick={() => setShowGiftModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hộp Quà Mừng & Mã QR"
+          >
+            <div className="inv-gift-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="inv-gift-modal-topbar">
+                <button
+                  type="button"
+                  id="back-to-invite-top"
+                  className="inv-gift-back-link"
+                  onClick={() => setShowGiftModal(false)}
+                >
+                  <ArrowLeft size={15} />
+                  <span>Quay lại thiệp</span>
+                </button>
+                <button
+                  type="button"
+                  id="close-gift-modal-btn"
+                  className="inv-modal-close-inline"
+                  onClick={() => setShowGiftModal(false)}
+                  aria-label="Đóng hộp mừng cưới"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <h3>{invitation.giftTitle || 'Hộp Quà Mừng'}</h3>
+              <p className="inv-gift-modal-sub">{invitation.giftNote}</p>
+
+              <div className="inv-gift-cards">
+                {invitation.groomGift.enabled && (
+                  <div className="inv-bank-card">
+                    <span className="inv-bank-label">{invitation.groomGift.label}</span>
+                    {groomQr && (
+                      <img src={groomQr} alt="QR Mừng cưới Chú Rể" className="inv-qr-img" />
+                    )}
+                    <strong>{invitation.groomGift.bankName}</strong>
+                    <p className="mono">{invitation.groomGift.accountNumber}</p>
+                    <small>{invitation.groomGift.accountHolder}</small>
+                    <button
+                      type="button"
+                      className="inv-copy-btn"
+                      onClick={() => void copyText(invitation.groomGift.accountNumber, 'groom')}
+                    >
+                      {copiedKey === 'groom' ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copiedKey === 'groom' ? 'Đã sao chép' : 'Sao chép STK'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {invitation.brideGift.enabled && (
+                  <div className="inv-bank-card">
+                    <span className="inv-bank-label">{invitation.brideGift.label}</span>
+                    {brideQr && (
+                      <img src={brideQr} alt="QR Mừng cưới Cô Dâu" className="inv-qr-img" />
+                    )}
+                    <strong>{invitation.brideGift.bankName}</strong>
+                    <p className="mono">{invitation.brideGift.accountNumber}</p>
+                    <small>{invitation.brideGift.accountHolder}</small>
+                    <button
+                      type="button"
+                      className="inv-copy-btn"
+                      onClick={() => void copyText(invitation.brideGift.accountNumber, 'bride')}
+                    >
+                      {copiedKey === 'bride' ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copiedKey === 'bride' ? 'Đã sao chép' : 'Sao chép STK'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="inv-gift-modal-footer">
+                <button
+                  type="button"
+                  id="back-to-invite-from-qr"
+                  className="inv-solid-btn"
+                  onClick={() => setShowGiftModal(false)}
+                >
+                  <ArrowLeft size={15} />
+                  <span>Quay lại thiệp cưới</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {!invitation.music.enabled && (
         <span className="sr-only">

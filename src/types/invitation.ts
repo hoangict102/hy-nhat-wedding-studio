@@ -42,6 +42,54 @@ export type PhotoEffectStyle =
   | 'polaroid-sway'
   | 'bloom-reveal';
 
+/**
+ * Per-photo individual animation style chosen when uploading/adding images
+ */
+export type PhotoItemAnimation =
+  | 'inherit'
+  | 'ken-burns'
+  | 'zoom-fade'
+  | 'slide-up-reveal'
+  | 'curtain-unveil'
+  | 'flip-3d'
+  | 'polaroid-sway'
+  | 'shimmer-glow'
+  | 'bloom-reveal';
+
+/**
+ * 12 unique text entrance animations (1-to-1 per wedding template, zero duplication)
+ */
+export type TextAnimationStyle =
+  | 'imperial-scroll'
+  | 'royal-gold-gleam'
+  | 'mist-bloom-text'
+  | 'typewriter-ink'
+  | 'silk-fade-track'
+  | 'artdeco-split'
+  | 'breeze-float-text'
+  | 'champagne-shimmer-text'
+  | 'petal-whisper-text'
+  | 'editorial-mask-up'
+  | 'analog-flicker-text'
+  | 'tide-glide-text';
+
+/**
+ * 12 unique scroll-triggered section reveal choreographies (1-to-1 per template)
+ */
+export type ScrollRevealStyle =
+  | 'scroll-unroll'
+  | 'imperial-scale-rise'
+  | 'glass-drift-up'
+  | 'stamp-drop'
+  | 'soft-silk-rise'
+  | 'architectural-slide'
+  | 'botanical-wave'
+  | 'cinema-depth-zoom'
+  | 'sakura-sway-in'
+  | 'swiss-curtain'
+  | 'polaroid-toss'
+  | 'coastal-ripple';
+
 export type PhotoFilterStyle =
   | 'natural'
   | 'kodak-warm'
@@ -74,6 +122,7 @@ export interface GalleryPhoto {
   id: string;
   url: string;
   caption: string;
+  animation?: PhotoItemAnimation;
 }
 
 export interface MusicConfig {
