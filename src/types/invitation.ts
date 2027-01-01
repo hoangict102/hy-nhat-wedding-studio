@@ -1,4 +1,53 @@
-export type ThemeId = 'lua-son' | 'dong-duong' | 'vuon-mo' | 'trang-bac';
+export type ThemeId =
+  | 'lua-son'
+  | 'dong-duong'
+  | 'vuon-mo'
+  | 'trang-bac'
+  | 'hoa-anh-dao'
+  | 'vogue-minimal'
+  | 'pho-co-film'
+  | 'bien-xanh';
+
+export type HeroLayoutStyle =
+  | 'arch-classic'
+  | 'indochine-frame'
+  | 'magazine-cover'
+  | 'cinema-nocturne'
+  | 'oval-cameo'
+  | 'vogue-poster'
+  | 'polaroid-scrapbook'
+  | 'coastal-window';
+
+export type PhotoFrameStyle =
+  | 'arch'
+  | 'oval'
+  | 'editorial-rect'
+  | 'polaroid'
+  | 'full-bleed';
+
+export type PhotoEffectStyle =
+  | 'ken-burns'
+  | 'shimmer-glow'
+  | 'tilt-float'
+  | 'curtain-unveil'
+  | 'polaroid-sway'
+  | 'bloom-reveal';
+
+export type PhotoFilterStyle =
+  | 'natural'
+  | 'kodak-warm'
+  | 'pastel-dream'
+  | 'bw-editorial'
+  | 'vintage-sepia'
+  | 'moody-gold';
+
+export type GalleryLayoutStyle =
+  | 'editorial-masonry'
+  | 'polaroid-scatter'
+  | 'filmstrip-carousel'
+  | 'stack-deck';
+
+export type AtmosphereStyle = 'petals' | 'gold-dust' | 'sakura' | 'none';
 
 export type TonePreset = 'original' | 'warm' | 'soft' | 'crystal';
 
@@ -21,14 +70,14 @@ export interface MusicConfig {
   enabled: boolean;
   title: string;
   artist: string;
-  audioUrl: string; // persisted /api/audio/... or blob: URL while editing
-  duration: number; // rendered clip duration in seconds
+  audioUrl: string;
+  duration: number;
   originalDuration: number;
   trimStart: number;
   trimEnd: number;
   fadeIn: number;
   fadeOut: number;
-  gain: number; // 0.2 - 1.8
+  gain: number;
   normalize: boolean;
   tonePreset: TonePreset;
   loop: boolean;
@@ -39,8 +88,8 @@ export interface MusicConfig {
 
 export interface GiftAccount {
   enabled: boolean;
-  label: string; // Nhà Trai / Nhà Gái
-  bankCode: string; // VCB, TCB, MB, ACB, BIDV, VPB, TPB, ICB
+  label: string;
+  bankCode: string;
   bankName: string;
   accountNumber: string;
   accountHolder: string;
@@ -68,6 +117,11 @@ export interface GuestWish {
 export interface WeddingInvitation {
   slug: string;
   themeId: ThemeId;
+  photoFrame: PhotoFrameStyle;
+  photoEffect: PhotoEffectStyle;
+  photoFilter: PhotoFilterStyle;
+  galleryLayout: GalleryLayoutStyle;
+  atmosphere: AtmosphereStyle;
   envelopeEnabled: boolean;
   petalsEnabled: boolean;
   ceremonyType: 'Lễ Thành Hôn' | 'Lễ Vu Quy' | 'Tiệc Báo Hỷ';
@@ -81,7 +135,7 @@ export interface WeddingInvitation {
   brideOrder: string;
   openingQuote: string;
   coupleNote: string;
-  eventDate: string; // YYYY-MM-DD
+  eventDate: string;
   lunarDate: string;
   ceremonyTime: string;
   banquetTime: string;

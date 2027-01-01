@@ -2751,3 +2751,968 @@ img {
     flex-wrap: wrap;
   }
 }
+
+/* ==========================================================================
+   V2 UPGRADE: 8 SIGNATURE TEMPLATE LAYOUTS, 5 PHOTO FRAMES, 6 MOTION EFFECTS,
+   6 ARTISTIC COLOR FILTERS, 4 INTERACTIVE GALLERY MODES & ATMOSPHERES
+   ========================================================================== */
+
+/* Editor V2 Enhancements */
+.editor-group-desc {
+  margin: -4px 0 2px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.category-filter-row,
+.atmos-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cat-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-pill:hover {
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+.cat-pill.is-active {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #fffaf5;
+}
+
+.theme-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.theme-cat-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--paper-warm);
+}
+
+.choice-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.choice-card:hover {
+  border-color: var(--gold);
+  background: #fdfbf7;
+}
+
+.choice-card.is-active {
+  border-color: var(--crimson);
+  background: var(--surface);
+  box-shadow: 0 3px 12px rgba(142, 41, 43, 0.1);
+}
+
+.choice-card strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.choice-card small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   ATMOSPHERES (PETALS / SAKURA / GOLD DUST)
+   ========================================================================== */
+
+.atmos-sakura .petal-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 75% 15% 75% 15%;
+  background: linear-gradient(135deg, #f3b8c2, #df8898);
+}
+
+@keyframes goldTwinkle {
+  0% {
+    transform: translateY(-10px) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(640px) translateX(18px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.atmos-gold-dust .petal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--inv-gold);
+  box-shadow: 0 0 8px var(--inv-gold);
+  animation-name: goldTwinkle;
+}
+
+/* ==========================================================================
+   8 DISTINCT TEMPLATE HERO ARCHITECTURES
+   ========================================================================== */
+
+/* Vogue Poster Layout */
+.hero-layout-vogue {
+  padding-top: 18px;
+}
+
+.vogue-masthead-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--inv-muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--inv-ink);
+  margin-bottom: 14px;
+}
+
+.vogue-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 7vw, 48px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vogue-title em {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--inv-gold);
+}
+
+.vogue-sub-strip {
+  margin: 10px 0 22px;
+  padding: 6px 0;
+  border-top: 1px solid var(--inv-border);
+  border-bottom: 1px solid var(--inv-border);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--inv-muted);
+}
+
+/* Magazine Full-Bleed Garden Cover */
+.hero-layout-magazine {
+  padding: 0 0 28px;
+}
+
+.magazine-cover-wrap {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  overflow: hidden;
+  background: #1b2019;
+}
+
+.magazine-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.magazine-cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(16, 22, 16, 0.12) 0%,
+    rgba(16, 22, 16, 0.08) 44%,
+    rgba(16, 22, 16, 0.72) 100%
+  );
+  pointer-events: none;
+}
+
+.magazine-cover-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  padding: 0 24px;
+  color: #fdfbf7;
+  text-align: center;
+  z-index: 4;
+}
+
+.magazine-kicker {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.28em;
+  opacity: 0.88;
+}
+
+.magazine-couple {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 7vw, 48px);
+  font-weight: 600;
+  line-height: 1.08;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.magazine-couple em {
+  font-family: var(--font-script);
+  font-style: normal;
+  color: #e7cfa2;
+  margin: 0 4px;
+}
+
+.magazine-date {
+  margin: 10px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.magazine-quote {
+  margin-top: 24px;
+  padding: 0 24px;
+}
+
+/* Indochine Heritage Frame */
+.hero-layout-indochine {
+  padding: 0 0 32px;
+}
+
+.indochine-banner {
+  background: var(--inv-accent);
+  color: #f8f1e4;
+  padding: 36px 20px 88px;
+  position: relative;
+}
+
+.indochine-banner-inner {
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  border: 1px solid rgba(197, 155, 82, 0.45);
+  border-radius: 4px;
+}
+
+.hero-layout-indochine .inv-ceremony-tag {
+  color: #dfbf82;
+}
+
+.indochine-names {
+  color: #fdf8ee;
+}
+
+.indochine-names .inv-amp {
+  color: #dfbf82;
+}
+
+.indochine-date-pill {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 191, 130, 0.55);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #f6e7c6;
+}
+
+.indochine-photo-overlap {
+  margin: -62px auto 22px;
+  padding: 0 24px;
+  position: relative;
+  z-index: 4;
+}
+
+.indochine-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--inv-gold);
+  border-style: solid;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.indochine-corner.tl {
+  top: -5px;
+  left: -5px;
+  border-width: 2px 0 0 2px;
+}
+
+.indochine-corner.tr {
+  top: -5px;
+  right: -5px;
+  border-width: 2px 2px 0 0;
+}
+
+.indochine-corner.bl {
+  bottom: -5px;
+  left: -5px;
+  border-width: 0 0 2px 2px;
+}
+
+.indochine-corner.br {
+  bottom: -5px;
+  right: -5px;
+  border-width: 0 2px 2px 0;
+}
+
+/* Cinema Nocturne (Evening Gala) */
+.hero-layout-nocturne {
+  background: radial-gradient(circle at 50% 18%, rgba(223, 188, 130, 0.14), transparent 58%);
+}
+
+.nocturne-star-crest {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--inv-border);
+  color: var(--inv-gold);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  margin-bottom: 14px;
+}
+
+/* Polaroid Scrapbook Hero */
+.hero-layout-scrapbook {
+  padding-top: 22px;
+}
+
+.film-top-tag {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--inv-accent);
+  opacity: 0.78;
+  max-width: 310px;
+  margin: 0 auto 12px;
+}
+
+.scrapbook-heading {
+  margin-bottom: 22px;
+}
+
+/* ==========================================================================
+   5 HERO PHOTO FRAME SHAPES
+   ========================================================================== */
+
+.hero-photo-shell {
+  position: relative;
+  max-width: 312px;
+  margin: 0 auto 24px;
+  cursor: pointer;
+  transition: transform 0.28s ease, box-shadow 0.28s ease;
+}
+
+.photo-stage-box {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-photo-img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: block;
+  transition: filter 0.45s ease, transform 0.6s ease;
+}
+
+/* Frame 1: Indochine Arch */
+.frame-arch {
+  padding: 9px;
+  border: 1px solid var(--inv-border);
+  border-radius: 170px 170px 16px 16px;
+  background: var(--inv-surface);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.09);
+}
+
+.frame-arch .hero-photo-inner {
+  border-radius: 162px 162px 10px 10px;
+}
+
+/* Frame 2: Cameo Oval */
+.frame-oval {
+  max-width: 280px;
+  padding: 12px;
+  border-radius: 50%;
+  background: var(--inv-surface);
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.09);
+}
+
+.frame-oval .hero-photo-inner {
+  border-radius: 50%;
+}
+
+.frame-oval .hero-photo-img {
+  aspect-ratio: 4 / 5;
+}
+
+.cameo-floral-ring {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  color: var(--inv-gold);
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+/* Frame 3: Editorial Sharp Rect */
+.frame-editorial-rect {
+  max-width: 332px;
+  padding: 8px;
+  border: 1px solid var(--inv-border);
+  border-radius: 4px;
+  background: var(--inv-surface);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.08);
+}
+
+.frame-editorial-rect .hero-photo-inner {
+  border-radius: 2px;
+}
+
+/* Frame 4: Polaroid Print */
+.frame-polaroid {
+  max-width: 304px;
+  padding: 12px 12px 16px;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #25201c;
+  box-shadow: 0 16px 38px rgba(24, 18, 12, 0.16);
+  transform: rotate(-1.6deg);
+}
+
+.frame-polaroid:hover {
+  transform: rotate(0deg) translateY(-3px);
+}
+
+.frame-polaroid .hero-photo-img {
+  aspect-ratio: 4 / 4.4;
+}
+
+.hero-washi-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(2deg);
+  width: 86px;
+  height: 22px;
+  background: rgba(214, 186, 140, 0.56);
+  backdrop-filter: blur(2px);
+  border-left: 1px dashed rgba(110, 86, 54, 0.25);
+  border-right: 1px dashed rgba(110, 86, 54, 0.25);
+  z-index: 6;
+}
+
+.hero-polaroid-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 12px;
+  font-family: var(--font-script);
+  font-size: 20px;
+  color: #2f2620;
+}
+
+.hero-polaroid-caption small {
+  font-size: 10.5px;
+  color: #7c7065;
+}
+
+/* Frame 5: Full Bleed */
+.frame-full-bleed {
+  max-width: 100%;
+  margin-left: -24px;
+  margin-right: -24px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.frame-full-bleed .hero-photo-img {
+  aspect-ratio: 4 / 4.6;
+}
+
+/* ==========================================================================
+   6 PHOTO MOTION EFFECTS (GPU-ACCELERATED)
+   ========================================================================== */
+
+.photo-fx-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* 1. Ken Burns Cinema */
+@keyframes fxKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.5%, -1.2%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.fx-ken-burns img {
+  animation: fxKenBurns 15s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 2. Shimmer Glow */
+@keyframes fxShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateX(160%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(160%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.fx-shimmer-glow .photo-fx-sheen {
+  opacity: 1;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 241, 210, 0.34) 48%,
+    rgba(255, 255, 255, 0.45) 52%,
+    transparent 100%
+  );
+  width: 55%;
+  animation: fxShimmerSweep 5.5s ease-in-out infinite;
+}
+
+/* 3. Tilt Float 3D */
+@keyframes fxSoftFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.fx-tilt-float {
+  will-change: transform;
+}
+
+.fx-tilt-float:not(:hover) {
+  animation: fxSoftFloat 5.5s ease-in-out infinite;
+}
+
+/* 4. Curtain Unveil */
+@keyframes fxCurtainUnveil {
+  0% {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.08);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+}
+
+.fx-curtain-unveil img {
+  animation: fxCurtainUnveil 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 5. Polaroid Sway + Film Grain */
+@keyframes fxPolaroidSway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+.fx-polaroid-sway {
+  animation: fxPolaroidSway 6.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.film-grain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.4) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 0);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+  mix-blend-mode: overlay;
+}
+
+/* 6. Bloom Reveal */
+@keyframes fxBloomReveal {
+  0% {
+    filter: blur(8px) brightness(1.18) saturate(0.85);
+    transform: scale(1.05);
+  }
+  100% {
+    filter: blur(0px) brightness(1) saturate(1);
+    transform: scale(1);
+  }
+}
+
+.fx-bloom-reveal img {
+  animation: fxBloomReveal 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ==========================================================================
+   6 ARTISTIC PHOTO COLOR FILTERS
+   ========================================================================== */
+
+.flt-natural {
+  filter: none;
+}
+
+.flt-kodak-warm {
+  filter: contrast(1.04) saturate(1.08) sepia(0.12) brightness(1.02);
+}
+
+.flt-pastel-dream {
+  filter: brightness(1.07) contrast(0.93) saturate(0.92) sepia(0.06);
+}
+
+.flt-bw-editorial {
+  filter: grayscale(100%) contrast(1.14) brightness(1.01);
+}
+
+.hero-photo-shell:hover .flt-bw-editorial,
+.inv-gallery-card:hover .flt-bw-editorial,
+.inv-polaroid-item:hover .flt-bw-editorial,
+.inv-film-frame:hover .flt-bw-editorial,
+.inv-stack-card:hover .flt-bw-editorial {
+  filter: grayscale(0%) contrast(1.04) saturate(1.04);
+}
+
+.flt-vintage-sepia {
+  filter: sepia(0.28) contrast(1.05) brightness(0.97) saturate(0.88);
+}
+
+.flt-moody-gold {
+  filter: contrast(1.12) brightness(0.93) saturate(1.06) sepia(0.15);
+}
+
+/* ==========================================================================
+   4 INTERACTIVE PHOTO GALLERY MODES
+   ========================================================================== */
+
+/* Mode 2: Polaroid Scatter */
+.inv-polaroid-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px 14px;
+  padding: 10px 4px;
+}
+
+.inv-polaroid-item {
+  position: relative;
+  margin: 0;
+  padding: 9px 9px 14px;
+  background: #ffffff;
+  color: #27201b;
+  border-radius: 3px;
+  box-shadow: 0 12px 28px rgba(24, 18, 12, 0.14);
+  transform: rotate(var(--pol-tilt, -2deg));
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.inv-polaroid-item:hover {
+  transform: rotate(0deg) scale(1.03);
+  z-index: 6;
+  box-shadow: 0 18px 36px rgba(24, 18, 12, 0.22);
+}
+
+.polaroid-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 15px;
+  background: rgba(214, 186, 140, 0.52);
+  z-index: 4;
+}
+
+.inv-polaroid-item img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.inv-polaroid-item figcaption {
+  padding-top: 9px;
+  font-family: var(--font-script);
+  font-size: 16px;
+  line-height: 1.25;
+  color: #362c25;
+  text-align: center;
+}
+
+/* Mode 3: 35mm Filmstrip Carousel */
+.inv-filmstrip-shell {
+  background: #1a1715;
+  border-radius: 16px;
+  padding: 12px 0 14px;
+  color: #f3ece2;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+}
+
+.filmstrip-sprockets {
+  height: 12px;
+  margin: 0 12px;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(255, 245, 230, 0.24) 0 12px,
+    transparent 12px 24px
+  );
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+.inv-filmstrip-track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 14px 16px;
+  scrollbar-width: none;
+}
+
+.inv-filmstrip-track::-webkit-scrollbar {
+  display: none;
+}
+
+.inv-film-frame {
+  margin: 0;
+  flex: 0 0 236px;
+  scroll-snap-align: center;
+  background: #24201d;
+  border: 1px solid rgba(223, 188, 130, 0.24);
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.film-frame-code {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: #d9b477;
+  margin-bottom: 6px;
+  letter-spacing: 0.1em;
+}
+
+.inv-film-frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.inv-film-frame figcaption {
+  padding-top: 8px;
+  font-size: 11.5px;
+  color: #d9cfc4;
+  text-align: left;
+}
+
+.filmstrip-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 0;
+}
+
+.filmstrip-hint {
+  font-size: 10.5px;
+  color: #b7aaa0;
+}
+
+.inv-mini-circle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--inv-border);
+  background: var(--inv-surface);
+  color: var(--inv-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.inv-mini-circle-btn:hover {
+  transform: scale(1.06);
+}
+
+/* Mode 4: Interactive Stack Deck */
+.inv-stack-deck-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.inv-stack-stage {
+  position: relative;
+  width: 100%;
+  max-width: 310px;
+  height: 375px;
+  margin: 8px auto 0;
+}
+
+.inv-stack-card {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 10px 10px 14px;
+  border-radius: 16px;
+  background: var(--inv-surface);
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16);
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+}
+
+.inv-stack-card .photo-stage-box {
+  flex: 1;
+  border-radius: 10px;
+}
+
+.inv-stack-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.inv-stack-card figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: var(--inv-muted);
+  text-align: left;
+}
+
+.stack-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--inv-border);
+  background: var(--inv-surface-alt);
+  color: var(--inv-ink);
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.stack-deck-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.stack-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--inv-muted);
+}
+
+/* Mobile adjustments for new gallery modes */
+@media (max-width: 480px) {
+  .inv-polaroid-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .choice-card-grid {
+    grid-template-columns: 1fr;
+  }
+}

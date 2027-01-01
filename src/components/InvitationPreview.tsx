@@ -24,6 +24,7 @@ import { WEDDING_THEMES } from '../data/themes';
 import type { GuestWish, WeddingInvitation } from '../types/invitation';
 import { formatVietnameseDate } from '../utils/imageUtils';
 import { buildVietQrPayload, generateQrDataUrl } from '../utils/qrUtils';
+import { PhotoGallerySection } from './PhotoGallerySection';
 
 interface InvitationPreviewProps {
   invitation: WeddingInvitation;
@@ -52,8 +53,18 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const theme = WEDDING_THEMES[invitation.themeId] || WEDDING_THEMES['lua-son'];
   const dateInfo = useMemo(() => formatVietnameseDate(invitation.eventDate), [invitation.eventDate]);
 
+  const photoFrame = invitation.photoFrame || theme.defaultFrame;
+  const photoEffect = invitation.photoEffect || theme.defaultPhotoEffect;
+  const photoFilter = invitation.photoFilter || theme.defaultPhotoFilter;
+  const galleryLayout = invitation.galleryLayout || theme.defaultGalleryLayout;
+  const atmosphere =
+    invitation.atmosphere || (invitation.petalsEnabled ? theme.defaultAtmosphere : 'none');
+
   const [isSealed, setIsSealed] = useState(startSealed && invitation.envelopeEnabled);
   const [isOpening, setIsOpening] = useState(false);
+
+  // Interactive 3D tilt state for tilt-float hero photo effect
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   // Audio playback state
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -154,7 +165,6 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     };
   }, [showGiftModal, invitation.groomGift, invitation.brideGift, theme.vars.accent, theme.vars.ink]);
 
-  // Ensure playable audio URL (uses couple's rendered clip, or synthesizes default sample on demand)
   const ensurePlayableUrl = async (): Promise<string> => {
     if (invitation.music.audioUrl) return invitation.music.audioUrl;
     if (fallbackAudioUrl) return fallbackAudioUrl;
@@ -170,7 +180,6 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     }
   };
 
-  // Sync audio src when invitation.music.audioUrl changes
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
@@ -221,7 +230,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
           setIsPlayingMusic(true);
         }
       } catch {
-        // Browser may still restrict autoplay in non-user contexts
+        // autoplay may be restricted
       }
     }
     window.setTimeout(() => {
@@ -283,7 +292,20 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     }
   };
 
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (photoEffect !== 'tilt-float') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const py = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    setTilt({ rx: Number((-py * 10).toFixed(2)), ry: Number((px * 10).toFixed(2)) });
+  };
+
+  const handleHeroPointerLeave = () => {
+    if (tilt.rx !== 0 || tilt.ry !== 0) setTilt({ rx: 0, ry: 0 });
+  };
+
   const initials = `${(invitation.groomShort || 'Q').trim().charAt(0).toUpperCase()} & ${(invitation.brideShort || 'V').trim().charAt(0).toUpperCase()}`;
+  const heroSrc = invitation.heroPhoto || `${import.meta.env.BASE_URL}images/hero-couple.jpg`;
 
   const themeStyle = {
     '--inv-bg': theme.vars.bg,
@@ -301,9 +323,242 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     '--inv-seal': theme.vars.sealBg,
   } as React.CSSProperties;
 
+  const renderHeroPhotoElement = () => (
+    <div
+      key={`${photoFrame}-${photoEffect}-${photoFilter}`}
+      className={`hero-photo-shell frame-${photoFrame} fx-${photoEffect}`}
+      onPointerMove={handleHeroPointerMove}
+      onPointerLeave={handleHeroPointerLeave}
+      style={
+        photoEffect === 'tilt-float'
+          ? {
+              transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+            }
+          : undefined
+      }
+      onClick={() =>
+        setLightboxPhoto({
+          url: heroSrc,
+          caption: `${invitation.groomName} & ${invitation.brideName}`,
+        })
+      }
+    >
+      {photoFrame === 'polaroid' && <span className="hero-washi-tape" aria-hidden="true" />}
+      {photoFrame === 'oval' && (
+        <svg className="cameo-floral-ring" viewBox="0 0 260 320" aria-hidden="true">
+          <ellipse
+            cx="130"
+            cy="160"
+            rx="124"
+            ry="154"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+          <circle cx="130" cy="6" r="3" fill="currentColor" />
+          <circle cx="130" cy="314" r="3" fill="currentColor" />
+        </svg>
+      )}
+      {theme.heroLayout === 'indochine-frame' && photoFrame !== 'full-bleed' && (
+        <>
+          <span className="indochine-corner tl" aria-hidden="true" />
+          <span className="indochine-corner tr" aria-hidden="true" />
+          <span className="indochine-corner bl" aria-hidden="true" />
+          <span className="indochine-corner br" aria-hidden="true" />
+        </>
+      )}
+
+      <div className="hero-photo-inner photo-stage-box">
+        <img
+          src={heroSrc}
+          alt={`${invitation.groomName} và ${invitation.brideName}`}
+          className={`hero-photo-img flt-${photoFilter}`}
+        />
+        <span className="photo-fx-sheen" aria-hidden="true" />
+        {photoEffect === 'polaroid-sway' && <span className="film-grain-overlay" aria-hidden="true" />}
+      </div>
+
+      {photoFrame === 'polaroid' && (
+        <div className="hero-polaroid-caption">
+          <span>
+            {invitation.groomShort} &amp; {invitation.brideShort}
+          </span>
+          <small className="mono">
+            {dateInfo.day}.{dateInfo.month}.{dateInfo.year}
+          </small>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderHeroHeader = () => {
+    // 1. VOGUE POSTER EDITORIAL COVER
+    if (theme.heroLayout === 'vogue-poster') {
+      return (
+        <header className="inv-hero hero-layout-vogue">
+          <div className="vogue-masthead-bar mono">
+            <span>ISSUE NO. 01</span>
+            <span>{invitation.ceremonyType.toUpperCase()}</span>
+            <span>{dateInfo.year}</span>
+          </div>
+          <h1 className="vogue-title">
+            <span>{invitation.groomShort}</span>
+            <em>&amp;</em>
+            <span>{invitation.brideShort}</span>
+          </h1>
+          <div className="vogue-sub-strip">
+            <span>{dateInfo.fullText}</span>
+          </div>
+          {renderHeroPhotoElement()}
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 2. MAGAZINE FULL-BLEED GARDEN COVER
+    if (theme.heroLayout === 'magazine-cover' && photoFrame === 'full-bleed') {
+      return (
+        <header className="inv-hero hero-layout-magazine">
+          <div
+            key={`mag-${photoEffect}-${photoFilter}`}
+            className={`magazine-cover-wrap fx-${photoEffect}`}
+            onPointerMove={handleHeroPointerMove}
+            onPointerLeave={handleHeroPointerLeave}
+          >
+            <img
+              src={heroSrc}
+              alt={`${invitation.groomName} và ${invitation.brideName}`}
+              className={`magazine-cover-img flt-${photoFilter}`}
+            />
+            <span className="photo-fx-sheen" aria-hidden="true" />
+            <div className="magazine-cover-scrim" />
+            <div className="magazine-cover-content">
+              <p className="magazine-kicker">{invitation.ceremonyType.toUpperCase()}</p>
+              <h1 className="magazine-couple">
+                {invitation.groomShort} <em>&amp;</em> {invitation.brideShort}
+              </h1>
+              <p className="magazine-date">
+                {dateInfo.weekday} · {dateInfo.day}.{dateInfo.month}.{dateInfo.year}
+              </p>
+            </div>
+          </div>
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote magazine-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 3. INDOCHINE HERITAGE FRAME
+    if (theme.heroLayout === 'indochine-frame') {
+      return (
+        <header className="inv-hero hero-layout-indochine">
+          <div className="indochine-banner">
+            <div className="indochine-banner-inner">
+              <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
+              <h1 className="inv-couple-heading indochine-names">
+                <span>{invitation.groomShort}</span>
+                <em className="inv-amp">&amp;</em>
+                <span>{invitation.brideShort}</span>
+              </h1>
+              <div className="indochine-date-pill">
+                {dateInfo.day} · {dateInfo.month} · {dateInfo.year}
+              </div>
+            </div>
+          </div>
+          <div className="indochine-photo-overlap">{renderHeroPhotoElement()}</div>
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 4. CINEMA NOCTURNE (EVENING GALA)
+    if (theme.heroLayout === 'cinema-nocturne') {
+      return (
+        <header className="inv-hero hero-layout-nocturne">
+          <div className="nocturne-star-crest">
+            <Sparkles size={15} />
+            <span>{initials}</span>
+            <Sparkles size={15} />
+          </div>
+          <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
+          <h1 className="inv-couple-heading">
+            <span>{invitation.groomShort}</span>
+            <em className="inv-amp">&amp;</em>
+            <span>{invitation.brideShort}</span>
+          </h1>
+          <div className="inv-date-ribbon">
+            <span>{dateInfo.weekday}</span>
+            <span className="inv-ribbon-dot" />
+            <strong>
+              {dateInfo.day} . {dateInfo.month} . {dateInfo.year}
+            </strong>
+          </div>
+          {renderHeroPhotoElement()}
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 5. POLAROID SCRAPBOOK / FILM
+    if (theme.heroLayout === 'polaroid-scrapbook') {
+      return (
+        <header className="inv-hero hero-layout-scrapbook">
+          <div className="film-top-tag mono">
+            <span>KODAK PORTRA 400</span>
+            <span>EXP {dateInfo.day}/{dateInfo.month}</span>
+          </div>
+          <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
+          <h1 className="inv-couple-heading scrapbook-heading">
+            <span>{invitation.groomShort}</span>
+            <em className="inv-amp">&amp;</em>
+            <span>{invitation.brideShort}</span>
+          </h1>
+          {renderHeroPhotoElement()}
+          {invitation.openingQuote && (
+            <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+          )}
+        </header>
+      );
+    }
+
+    // 6. DEFAULT / ARCH CLASSIC / OVAL CAMEO / COASTAL WINDOW
+    return (
+      <header className={`inv-hero hero-layout-${theme.heroLayout}`}>
+        <div className="inv-monogram-badge">{initials}</div>
+        <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
+        <h1 className="inv-couple-heading">
+          <span>{invitation.groomShort}</span>
+          <em className="inv-amp">&amp;</em>
+          <span>{invitation.brideShort}</span>
+        </h1>
+        <div className="inv-date-ribbon">
+          <span>{dateInfo.weekday}</span>
+          <span className="inv-ribbon-dot" />
+          <strong>
+            {dateInfo.day} . {dateInfo.month} . {dateInfo.year}
+          </strong>
+        </div>
+
+        {renderHeroPhotoElement()}
+
+        {invitation.openingQuote && (
+          <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
+        )}
+      </header>
+    );
+  };
+
   return (
     <div
-      className={`invitation-canvas ${isPublicView ? 'is-public-page' : 'is-embedded-preview'}`}
+      className={`invitation-canvas theme-${theme.id} ${isPublicView ? 'is-public-page' : 'is-embedded-preview'}`}
       style={themeStyle}
     >
       <audio
@@ -314,17 +569,17 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         }}
       />
 
-      {/* Subtle drifting petals atmosphere */}
-      {invitation.petalsEnabled && !isSealed && (
-        <div className="petals-layer" aria-hidden="true">
-          {Array.from({ length: 8 }).map((_, idx) => (
+      {/* Ambient Atmosphere Particles */}
+      {atmosphere !== 'none' && !isSealed && (
+        <div className={`petals-layer atmos-${atmosphere}`} aria-hidden="true">
+          {Array.from({ length: atmosphere === 'gold-dust' ? 14 : 9 }).map((_, idx) => (
             <span
               key={idx}
               className="petal-dot"
               style={{
-                left: `${10 + idx * 11.5}%`,
-                animationDelay: `${idx * 1.4}s`,
-                animationDuration: `${11 + (idx % 4) * 2.5}s`,
+                left: `${6 + ((idx * 13.7) % 88)}%`,
+                animationDelay: `${(idx * 1.15).toFixed(2)}s`,
+                animationDuration: `${9.5 + (idx % 4) * 2.4}s`,
               }}
             />
           ))}
@@ -396,35 +651,8 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </div>
       )}
 
-      {/* 1. HERO COVER */}
-      <header className="inv-hero">
-        <div className="inv-monogram-badge">{initials}</div>
-        <p className="inv-ceremony-tag">{invitation.ceremonyType}</p>
-        <h1 className="inv-couple-heading">
-          <span>{invitation.groomShort}</span>
-          <em className="inv-amp">&amp;</em>
-          <span>{invitation.brideShort}</span>
-        </h1>
-        <div className="inv-date-ribbon">
-          <span>{dateInfo.weekday}</span>
-          <span className="inv-ribbon-dot" />
-          <strong>
-            {dateInfo.day} . {dateInfo.month} . {dateInfo.year}
-          </strong>
-        </div>
-
-        <div className="inv-arch-frame">
-          <img
-            src={invitation.heroPhoto || `${import.meta.env.BASE_URL}images/hero-couple.jpg`}
-            alt={`${invitation.groomName} và ${invitation.brideName}`}
-            className="inv-arch-img"
-          />
-        </div>
-
-        {invitation.openingQuote && (
-          <blockquote className="inv-quote">“{invitation.openingQuote}”</blockquote>
-        )}
-      </header>
+      {/* 1. DYNAMIC TEMPLATE HERO COVER */}
+      {renderHeroHeader()}
 
       {/* 2. FAMILY & FORMAL INVITATION */}
       <section className="inv-section inv-family-section">
@@ -561,25 +789,14 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         </section>
       )}
 
-      {/* 5. PHOTO GALLERY */}
-      {invitation.gallery.length > 0 && (
-        <section className="inv-section inv-gallery-section">
-          <p className="inv-section-kicker">KHOẢNH KHẮC ĐÁNG NHỚ</p>
-          <h2 className="inv-section-title">Album Ảnh Cưới</h2>
-          <div className="inv-gallery-grid">
-            {invitation.gallery.map((photo, index) => (
-              <figure
-                key={photo.id}
-                className={`inv-gallery-card ${index === 0 ? 'is-featured' : ''}`}
-                onClick={() => setLightboxPhoto({ url: photo.url, caption: photo.caption })}
-              >
-                <img src={photo.url} alt={photo.caption || 'Ảnh cưới'} />
-                {photo.caption && <figcaption>{photo.caption}</figcaption>}
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 5. INTERACTIVE PHOTO GALLERY WITH 4 LAYOUT MODES & PHOTO EFFECTS */}
+      <PhotoGallerySection
+        photos={invitation.gallery}
+        layout={galleryLayout}
+        photoEffect={photoEffect}
+        photoFilter={photoFilter}
+        onSelectPhoto={(p) => setLightboxPhoto(p)}
+      />
 
       {/* 6. WEDDING GIFT BOX */}
       {invitation.giftEnabled && (invitation.groomGift.enabled || invitation.brideGift.enabled) && (

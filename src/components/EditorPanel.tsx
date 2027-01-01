@@ -1,22 +1,31 @@
 import React, { useRef, useState } from 'react';
 import {
-  Calendar,
+  BookOpen,
   Gift,
-  Heart,
   Image as ImageIcon,
+  Layers,
   Music,
   Palette,
   Plus,
   Scissors,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { formatFileSize, formatTime } from '../audio/audioEngine';
-import { VIET_BANKS, WEDDING_THEMES } from '../data/themes';
+import {
+  ATMOSPHERE_STYLES,
+  GALLERY_LAYOUTS,
+  PHOTO_EFFECTS,
+  PHOTO_FILTERS,
+  PHOTO_FRAMES,
+  VIET_BANKS,
+  WEDDING_THEMES,
+} from '../data/themes';
 import type { GalleryPhoto, ThemeId, WeddingInvitation } from '../types/invitation';
 import { compressImageFile } from '../utils/imageUtils';
 
-export type EditorTab = 'style' | 'couple' | 'event' | 'gallery' | 'music' | 'gift';
+export type EditorTab = 'style' | 'effects' | 'content' | 'gallery' | 'music' | 'gift';
 
 interface EditorPanelProps {
   invitation: WeddingInvitation;
@@ -27,13 +36,15 @@ interface EditorPanelProps {
 }
 
 const TABS: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'style', label: 'Mẫu thiệp', icon: <Palette size={15} /> },
-  { id: 'couple', label: 'Hai họ', icon: <Heart size={15} /> },
-  { id: 'event', label: 'Lễ & Tiệc', icon: <Calendar size={15} /> },
+  { id: 'style', label: '8 Mẫu thiệp', icon: <Palette size={15} /> },
+  { id: 'effects', label: 'Hiệu ứng ảnh', icon: <Sparkles size={15} /> },
+  { id: 'content', label: 'Hai họ & Lễ', icon: <BookOpen size={15} /> },
   { id: 'gallery', label: 'Ảnh & Kể', icon: <ImageIcon size={15} /> },
   { id: 'music', label: 'Nhạc cưới', icon: <Music size={15} /> },
   { id: 'gift', label: 'Mừng & RSVP', icon: <Gift size={15} /> },
 ];
+
+const THEME_CATEGORIES = ['Tất cả', 'Cổ điển', 'Tạp chí', 'Lãng mạn', 'Hiện đại'] as const;
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
   invitation,
@@ -45,6 +56,22 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const heroUploadRef = useRef<HTMLInputElement | null>(null);
   const galleryUploadRef = useRef<HTMLInputElement | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [themeCat, setThemeCat] = useState<(typeof THEME_CATEGORIES)[number]>('Tất cả');
+  const [contentSection, setContentSection] = useState<'couple' | 'event'>('couple');
+
+  const handleSelectTheme = (tid: ThemeId) => {
+    const spec = WEDDING_THEMES[tid];
+    onChange((prev) => ({
+      ...prev,
+      themeId: tid,
+      photoFrame: spec.defaultFrame,
+      photoEffect: spec.defaultPhotoEffect,
+      photoFilter: spec.defaultPhotoFilter,
+      galleryLayout: spec.defaultGalleryLayout,
+      atmosphere: spec.defaultAtmosphere,
+      petalsEnabled: spec.defaultAtmosphere !== 'none',
+    }));
+  };
 
   const handleHeroUpload = async (file: File | undefined) => {
     if (!file) return;
@@ -79,6 +106,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     }
   };
 
+  const visibleThemes = (Object.keys(WEDDING_THEMES) as ThemeId[]).filter(
+    (tid) => themeCat === 'Tất cả' || WEDDING_THEMES[tid].category === themeCat
+  );
+
   return (
     <aside className="editor-panel" aria-label="Bảng tùy chỉnh thiệp cưới">
       <nav className="editor-tabs" aria-label="Các mục chỉnh sửa">
@@ -86,6 +117,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           <button
             key={tab.id}
             type="button"
+            id={`tab-${tab.id}`}
             className={`editor-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
             onClick={() => onTabChange(tab.id)}
           >
@@ -96,25 +128,46 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </nav>
 
       <div className="editor-scroll-body">
-        {/* TAB 1: STYLE & THEME */}
+        {/* TAB 1: 8 SIGNATURE TEMPLATES */}
         {activeTab === 'style' && (
           <div className="editor-section-stack">
             <div className="editor-group">
-              <h2 className="editor-group-title">Bộ sưu tập phong cách</h2>
+              <h2 className="editor-group-title">8 Bộ Sưu Tập Thiệp Thiết Kế Riêng</h2>
+              <p className="editor-group-desc">
+                Mỗi mẫu sở hữu bố cục bìa, khung ảnh, hiệu ứng chuyển động và chất màu riêng biệt.
+              </p>
+
+              <div className="category-filter-row">
+                {THEME_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
+                    onClick={() => setThemeCat(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
               <div className="theme-picker-grid">
-                {(Object.keys(WEDDING_THEMES) as ThemeId[]).map((tid) => {
+                {visibleThemes.map((tid) => {
                   const t = WEDDING_THEMES[tid];
                   return (
                     <button
                       key={tid}
                       type="button"
+                      id={`theme-card-${tid}`}
                       className={`theme-card ${invitation.themeId === tid ? 'is-active' : ''}`}
-                      onClick={() => onChange((prev) => ({ ...prev, themeId: tid }))}
+                      onClick={() => handleSelectTheme(tid)}
                     >
-                      <div className="theme-swatches">
-                        {t.swatches.map((hex, i) => (
-                          <span key={i} style={{ backgroundColor: hex }} />
-                        ))}
+                      <div className="theme-card-top">
+                        <div className="theme-swatches">
+                          {t.swatches.map((hex, i) => (
+                            <span key={i} style={{ backgroundColor: hex }} />
+                          ))}
+                        </div>
+                        <span className="theme-cat-tag">{t.category}</span>
                       </div>
                       <strong>{t.name}</strong>
                       <small>{t.subtitle}</small>
@@ -125,7 +178,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             </div>
 
             <div className="editor-group">
-              <h2 className="editor-group-title">Nghi thức &amp; Trải nghiệm mở thiệp</h2>
+              <h2 className="editor-group-title">Nghi thức &amp; Mở phong bì</h2>
               <label className="form-field">
                 <span>Tên nghi thức chính</span>
                 <select
@@ -153,21 +206,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 />
                 <span>Hiệu ứng phong bì &amp; dấu sáp khi khách mở link thiệp</span>
               </label>
-
-              <label className="studio-switch">
-                <input
-                  type="checkbox"
-                  checked={invitation.petalsEnabled}
-                  onChange={(e) =>
-                    onChange((prev) => ({ ...prev, petalsEnabled: e.target.checked }))
-                  }
-                />
-                <span>Hiệu ứng cánh hoa / ánh kim nhẹ nhàng</span>
-              </label>
             </div>
 
             <div className="editor-group">
-              <h2 className="editor-group-title">Đường dẫn thiệp tùy chỉnh (Slug)</h2>
+              <h2 className="editor-group-title">Đường dẫn thiệp tùy chỉnh</h2>
               <label className="form-field">
                 <span>Đuôi link chia sẻ (để trống để tự tạo)</span>
                 <div className="slug-input-wrap">
@@ -184,211 +226,356 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
 
-        {/* TAB 2: COUPLE & PARENTS */}
-        {activeTab === 'couple' && (
+        {/* TAB 2: PHOTO EFFECTS, FRAMES, FILTERS & GALLERY MODES */}
+        {activeTab === 'effects' && (
           <div className="editor-section-stack">
             <div className="editor-group">
-              <h2 className="editor-group-title">Thông tin Chú Rể &amp; Nhà Trai</h2>
-              <div className="form-grid-2">
-                <label className="form-field">
-                  <span>Họ tên đầy đủ Chú Rể</span>
-                  <input
-                    type="text"
-                    value={invitation.groomName}
-                    onChange={(e) => onChange((prev) => ({ ...prev, groomName: e.target.value }))}
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Tên hiển thị bìa thiệp</span>
-                  <input
-                    type="text"
-                    value={invitation.groomShort}
-                    onChange={(e) => onChange((prev) => ({ ...prev, groomShort: e.target.value }))}
-                  />
-                </label>
-              </div>
-              <div className="form-grid-2">
-                <label className="form-field">
-                  <span>Thứ bậc</span>
-                  <input
-                    type="text"
-                    value={invitation.groomOrder}
-                    onChange={(e) => onChange((prev) => ({ ...prev, groomOrder: e.target.value }))}
-                    placeholder="Trưởng nam / Thứ nam"
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Song thân Nhà Trai</span>
-                  <input
-                    type="text"
-                    value={invitation.groomParents}
-                    onChange={(e) =>
-                      onChange((prev) => ({ ...prev, groomParents: e.target.value }))
-                    }
-                  />
-                </label>
+              <h2 className="editor-group-title">Khung ảnh bìa chính</h2>
+              <div className="choice-card-grid">
+                {PHOTO_FRAMES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`choice-card ${invitation.photoFrame === item.id ? 'is-active' : ''}`}
+                    onClick={() => onChange((prev) => ({ ...prev, photoFrame: item.id }))}
+                  >
+                    <strong>{item.label}</strong>
+                    <small>{item.desc}</small>
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="editor-group">
-              <h2 className="editor-group-title">Thông tin Cô Dâu &amp; Nhà Gái</h2>
-              <div className="form-grid-2">
-                <label className="form-field">
-                  <span>Họ tên đầy đủ Cô Dâu</span>
-                  <input
-                    type="text"
-                    value={invitation.brideName}
-                    onChange={(e) => onChange((prev) => ({ ...prev, brideName: e.target.value }))}
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Tên hiển thị bìa thiệp</span>
-                  <input
-                    type="text"
-                    value={invitation.brideShort}
-                    onChange={(e) => onChange((prev) => ({ ...prev, brideShort: e.target.value }))}
-                  />
-                </label>
-              </div>
-              <div className="form-grid-2">
-                <label className="form-field">
-                  <span>Thứ bậc</span>
-                  <input
-                    type="text"
-                    value={invitation.brideOrder}
-                    onChange={(e) => onChange((prev) => ({ ...prev, brideOrder: e.target.value }))}
-                    placeholder="Trưởng nữ / Út nữ"
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Song thân Nhà Gái</span>
-                  <input
-                    type="text"
-                    value={invitation.brideParents}
-                    onChange={(e) =>
-                      onChange((prev) => ({ ...prev, brideParents: e.target.value }))
-                    }
-                  />
-                </label>
+              <h2 className="editor-group-title">Hiệu ứng chuyển động ảnh</h2>
+              <div className="choice-card-grid">
+                {PHOTO_EFFECTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`effect-${item.id}`}
+                    className={`choice-card ${invitation.photoEffect === item.id ? 'is-active' : ''}`}
+                    onClick={() => onChange((prev) => ({ ...prev, photoEffect: item.id }))}
+                  >
+                    <strong>{item.label}</strong>
+                    <small>{item.desc}</small>
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="editor-group">
-              <h2 className="editor-group-title">Lời đề từ &amp; Ngỏ ý</h2>
-              <label className="form-field">
-                <span>Câu trích dẫn bìa thiệp</span>
-                <textarea
-                  rows={2}
-                  value={invitation.openingQuote}
-                  onChange={(e) => onChange((prev) => ({ ...prev, openingQuote: e.target.value }))}
-                />
-              </label>
-              <label className="form-field">
-                <span>Lời cảm ơn khách mời</span>
-                <textarea
-                  rows={3}
-                  value={invitation.coupleNote}
-                  onChange={(e) => onChange((prev) => ({ ...prev, coupleNote: e.target.value }))}
-                />
-              </label>
+              <h2 className="editor-group-title">Bộ lọc màu ảnh nghệ thuật</h2>
+              <div className="choice-card-grid">
+                {PHOTO_FILTERS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`filter-${item.id}`}
+                    className={`choice-card ${invitation.photoFilter === item.id ? 'is-active' : ''}`}
+                    onClick={() => onChange((prev) => ({ ...prev, photoFilter: item.id }))}
+                  >
+                    <strong>{item.label}</strong>
+                    <small>{item.desc}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <div className="editor-group-head">
+                <h2 className="editor-group-title">Kiểu hiển thị Album ảnh</h2>
+                <Layers size={16} style={{ color: 'var(--crimson)' }} />
+              </div>
+              <div className="choice-card-grid">
+                {GALLERY_LAYOUTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`gallery-mode-${item.id}`}
+                    className={`choice-card ${invitation.galleryLayout === item.id ? 'is-active' : ''}`}
+                    onClick={() => onChange((prev) => ({ ...prev, galleryLayout: item.id }))}
+                  >
+                    <strong>{item.label}</strong>
+                    <small>{item.desc}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="editor-group">
+              <h2 className="editor-group-title">Hiệu ứng không gian nền</h2>
+              <div className="atmos-pill-row">
+                {ATMOSPHERE_STYLES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`cat-pill ${invitation.atmosphere === item.id ? 'is-active' : ''}`}
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        atmosphere: item.id,
+                        petalsEnabled: item.id !== 'none',
+                      }))
+                    }
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
-        {/* TAB 3: EVENT & VENUE */}
-        {activeTab === 'event' && (
+        {/* TAB 3: COUPLE & EVENT CONTENT */}
+        {activeTab === 'content' && (
           <div className="editor-section-stack">
-            <div className="editor-group">
-              <h2 className="editor-group-title">Ngày giờ tổ chức</h2>
-              <div className="form-grid-2">
-                <label className="form-field">
-                  <span>Ngày dương lịch</span>
-                  <input
-                    type="date"
-                    value={invitation.eventDate}
-                    onChange={(e) => onChange((prev) => ({ ...prev, eventDate: e.target.value }))}
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Ngày âm lịch</span>
-                  <input
-                    type="text"
-                    value={invitation.lunarDate}
-                    onChange={(e) => onChange((prev) => ({ ...prev, lunarDate: e.target.value }))}
-                  />
-                </label>
-              </div>
-              <div className="form-grid-2">
-                <label className="form-field">
-                  <span>Giờ làm lễ</span>
-                  <input
-                    type="time"
-                    value={invitation.ceremonyTime}
-                    onChange={(e) =>
-                      onChange((prev) => ({ ...prev, ceremonyTime: e.target.value }))
-                    }
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Giờ khai tiệc</span>
-                  <input
-                    type="time"
-                    value={invitation.banquetTime}
-                    onChange={(e) => onChange((prev) => ({ ...prev, banquetTime: e.target.value }))}
-                  />
-                </label>
-              </div>
+            <div className="segmented-inline">
+              <button
+                type="button"
+                className={contentSection === 'couple' ? 'is-active' : ''}
+                onClick={() => setContentSection('couple')}
+              >
+                Cô dâu &amp; Chú rể
+              </button>
+              <button
+                type="button"
+                className={contentSection === 'event' ? 'is-active' : ''}
+                onClick={() => setContentSection('event')}
+              >
+                Thời gian &amp; Địa điểm
+              </button>
             </div>
 
-            <div className="editor-group">
-              <h2 className="editor-group-title">Địa điểm tổ chức</h2>
-              <label className="form-field">
-                <span>Tên nhà hàng / Trung tâm tiệc cưới</span>
-                <input
-                  type="text"
-                  value={invitation.venueName}
-                  onChange={(e) => onChange((prev) => ({ ...prev, venueName: e.target.value }))}
-                />
-              </label>
-              <label className="form-field">
-                <span>Sảnh tiệc / Tầng</span>
-                <input
-                  type="text"
-                  value={invitation.venueHall}
-                  onChange={(e) => onChange((prev) => ({ ...prev, venueHall: e.target.value }))}
-                />
-              </label>
-              <label className="form-field">
-                <span>Địa chỉ chi tiết</span>
-                <input
-                  type="text"
-                  value={invitation.venueAddress}
-                  onChange={(e) => onChange((prev) => ({ ...prev, venueAddress: e.target.value }))}
-                />
-              </label>
-              <label className="form-field">
-                <span>Liên kết Google Maps</span>
-                <input
-                  type="url"
-                  value={invitation.mapUrl}
-                  onChange={(e) => onChange((prev) => ({ ...prev, mapUrl: e.target.value }))}
-                />
-              </label>
-            </div>
+            {contentSection === 'couple' ? (
+              <>
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Thông tin Chú Rể &amp; Nhà Trai</h2>
+                  <div className="form-grid-2">
+                    <label className="form-field">
+                      <span>Họ tên đầy đủ Chú Rể</span>
+                      <input
+                        type="text"
+                        value={invitation.groomName}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, groomName: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Tên hiển thị bìa thiệp</span>
+                      <input
+                        type="text"
+                        value={invitation.groomShort}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, groomShort: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="form-grid-2">
+                    <label className="form-field">
+                      <span>Thứ bậc</span>
+                      <input
+                        type="text"
+                        value={invitation.groomOrder}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, groomOrder: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Song thân Nhà Trai</span>
+                      <input
+                        type="text"
+                        value={invitation.groomParents}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, groomParents: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                </div>
 
-            <div className="editor-group">
-              <h2 className="editor-group-title">Gợi ý trang phục (Dress Code)</h2>
-              <label className="form-field">
-                <span>Ghi chú trang phục</span>
-                <textarea
-                  rows={2}
-                  value={invitation.dressCodeNote}
-                  onChange={(e) =>
-                    onChange((prev) => ({ ...prev, dressCodeNote: e.target.value }))
-                  }
-                />
-              </label>
-            </div>
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Thông tin Cô Dâu &amp; Nhà Gái</h2>
+                  <div className="form-grid-2">
+                    <label className="form-field">
+                      <span>Họ tên đầy đủ Cô Dâu</span>
+                      <input
+                        type="text"
+                        value={invitation.brideName}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, brideName: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Tên hiển thị bìa thiệp</span>
+                      <input
+                        type="text"
+                        value={invitation.brideShort}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, brideShort: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="form-grid-2">
+                    <label className="form-field">
+                      <span>Thứ bậc</span>
+                      <input
+                        type="text"
+                        value={invitation.brideOrder}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, brideOrder: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Song thân Nhà Gái</span>
+                      <input
+                        type="text"
+                        value={invitation.brideParents}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, brideParents: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Lời đề từ &amp; Ngỏ ý</h2>
+                  <label className="form-field">
+                    <span>Câu trích dẫn bìa thiệp</span>
+                    <textarea
+                      rows={2}
+                      value={invitation.openingQuote}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, openingQuote: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Lời cảm ơn khách mời</span>
+                    <textarea
+                      rows={3}
+                      value={invitation.coupleNote}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, coupleNote: e.target.value }))
+                      }
+                    />
+                  </label>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Ngày giờ tổ chức</h2>
+                  <div className="form-grid-2">
+                    <label className="form-field">
+                      <span>Ngày dương lịch</span>
+                      <input
+                        type="date"
+                        value={invitation.eventDate}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, eventDate: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Ngày âm lịch</span>
+                      <input
+                        type="text"
+                        value={invitation.lunarDate}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, lunarDate: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="form-grid-2">
+                    <label className="form-field">
+                      <span>Giờ làm lễ</span>
+                      <input
+                        type="time"
+                        value={invitation.ceremonyTime}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, ceremonyTime: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Giờ khai tiệc</span>
+                      <input
+                        type="time"
+                        value={invitation.banquetTime}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, banquetTime: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Địa điểm tổ chức</h2>
+                  <label className="form-field">
+                    <span>Tên nhà hàng / Trung tâm tiệc cưới</span>
+                    <input
+                      type="text"
+                      value={invitation.venueName}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, venueName: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Sảnh tiệc / Tầng</span>
+                    <input
+                      type="text"
+                      value={invitation.venueHall}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, venueHall: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Địa chỉ chi tiết</span>
+                    <input
+                      type="text"
+                      value={invitation.venueAddress}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, venueAddress: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Liên kết Google Maps</span>
+                    <input
+                      type="url"
+                      value={invitation.mapUrl}
+                      onChange={(e) => onChange((prev) => ({ ...prev, mapUrl: e.target.value }))}
+                    />
+                  </label>
+                </div>
+
+                <div className="editor-group">
+                  <h2 className="editor-group-title">Gợi ý trang phục (Dress Code)</h2>
+                  <label className="form-field">
+                    <span>Ghi chú trang phục</span>
+                    <textarea
+                      rows={2}
+                      value={invitation.dressCodeNote}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, dressCodeNote: e.target.value }))
+                      }
+                    />
+                  </label>
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -573,7 +760,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
 
-        {/* TAB 5: MUSIC QUICK SUMMARY + LAUNCH AUDIO STUDIO */}
+        {/* TAB 5: MUSIC */}
         {activeTab === 'music' && (
           <div className="editor-section-stack">
             <div className="editor-group">
@@ -620,11 +807,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 </div>
 
                 {invitation.music.audioUrl && (
-                  <audio
-                    controls
-                    src={invitation.music.audioUrl}
-                    className="music-mini-player"
-                  />
+                  <audio controls src={invitation.music.audioUrl} className="music-mini-player" />
                 )}
 
                 <button
