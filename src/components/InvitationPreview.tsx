@@ -424,7 +424,6 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     window.setTimeout(() => {
       setIsSealed(false);
       setIsOpening(false);
-      setLocalReplayCount((c) => c + 1);
       // Automatically start smooth scrolling after hero entrance finishes (manual swipe pauses it anytime!)
       if (autoScrollEnabled) {
         if (autoScrollTimerRef.current) window.clearTimeout(autoScrollTimerRef.current);
@@ -753,7 +752,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
         <header key={animKey} className="inv-hero hero-layout-magazine">
           <div
             key={`mag-${photoEffect}-${photoFilter}`}
-            className={`magazine-cover-wrap fx-${photoEffect}`}
+            className={`magazine-cover-wrap fx-${photoEffect} hero-photo-enter`}
             onPointerMove={handleHeroPointerMove}
             onPointerLeave={handleHeroPointerLeave}
           >
@@ -955,7 +954,11 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
 
       {/* Floating Vinyl Music Player + Smooth Auto-Scroll Control */}
       {!isSealed && (
-        <div className={`inv-music-pill ${isPlayingMusic ? 'is-playing' : ''}`}>
+        <div
+          className={`inv-music-pill ${isPlayingMusic ? 'is-playing' : ''} ${
+            !isPublicView ? 'is-studio-mini-pill' : ''
+          }`}
+        >
           <button
             type="button"
             className={`inv-autoscroll-btn ${autoScrolling ? 'is-active' : ''}`}
@@ -972,30 +975,35 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
               className="inv-music-toggle"
               onClick={() => void toggleMusic()}
               aria-label={isPlayingMusic ? 'Tạm dừng nhạc nền' : 'Phát nhạc nền'}
+              title={invitation.music.title}
             >
               <span className={`vinyl-disc ${isPlayingMusic ? 'spin-slow' : ''}`}>
-                <Disc3 size={18} />
+                <Disc3 size={16} />
               </span>
-              <span className="inv-music-info">
-                <strong>{invitation.music.title}</strong>
-                <small>
-                  {audioLoading
-                    ? 'Đang tải giai điệu...'
-                    : isPlayingMusic
-                      ? 'Đang phát nhạc cưới'
-                      : 'Chạm để nghe nhạc'}
-                </small>
-              </span>
-              <span className="inv-music-action">
-                {isPlayingMusic ? <Pause size={14} /> : <Play size={14} />}
-              </span>
+              {isPublicView && (
+                <>
+                  <span className="inv-music-info">
+                    <strong>{invitation.music.title}</strong>
+                    <small>
+                      {audioLoading
+                        ? 'Đang tải giai điệu...'
+                        : isPlayingMusic
+                          ? 'Đang phát nhạc cưới'
+                          : 'Chạm để nghe nhạc'}
+                    </small>
+                  </span>
+                  <span className="inv-music-action">
+                    {isPlayingMusic ? <Pause size={14} /> : <Play size={14} />}
+                  </span>
+                </>
+              )}
             </button>
           )}
         </div>
       )}
 
-      {/* 1. DYNAMIC TEMPLATE HERO COVER */}
-      {renderHeroHeader()}
+      {/* 1. DYNAMIC TEMPLATE HERO COVER — only mounts once opening starts so ZERO premature flash! */}
+      {(!isSealed || isOpening) && renderHeroHeader()}
 
       {/* 2. FAMILY & FORMAL INVITATION */}
       <section className="inv-section inv-family-section" data-scroll-reveal>

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   ChevronDown,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { formatFileSize, formatTime } from '../audio/audioEngine';
 import {
@@ -178,7 +180,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </nav>
 
       <div className="editor-scroll-body">
-        {/* TAB 1: COLLAPSIBLE 22-TEMPLATE DROPDOWN + QUICK COVER SETTINGS */}
+        {/* TAB 1: COLLAPSIBLE 22-TEMPLATE TRIGGER (OPENS CLEAN SHEET) + QUICK COVER SETTINGS */}
         {activeTab === 'style' && (
           <div className="editor-section-stack compact-stack">
             <div className="editor-group template-dropdown-group">
@@ -201,56 +203,86 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
                 <span className="template-trigger-cta">
-                  <span>{templatePickerOpen ? 'Thu gọn' : 'Đổi mẫu (22)'}</span>
-                  {templatePickerOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  <span>{templatePickerOpen ? 'Đóng' : 'Đổi mẫu (22)'}</span>
+                  {templatePickerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 </span>
               </button>
-
-              {templatePickerOpen && (
-                <div className="template-dropdown-drawer" id="template-dropdown-drawer">
-                  <div className="category-filter-row">
-                    {THEME_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
-                        onClick={() => setThemeCat(cat)}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="theme-picker-grid is-compact">
-                    {visibleThemes.map((tid) => {
-                      const t = WEDDING_THEMES[tid];
-                      return (
-                        <button
-                          key={tid}
-                          type="button"
-                          id={`theme-card-${tid}`}
-                          className={`theme-card is-compact-card ${
-                            invitation.themeId === tid ? 'is-active' : ''
-                          }`}
-                          onClick={() => handleSelectTheme(tid)}
-                        >
-                          <div className="theme-card-top">
-                            <div className="theme-swatches">
-                              {t.swatches.map((hex, i) => (
-                                <span key={i} style={{ backgroundColor: hex }} />
-                              ))}
-                            </div>
-                            <span className="theme-cat-tag">{t.category}</span>
-                          </div>
-                          <strong>{t.name}</strong>
-                          <small>{t.subtitle}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
+
+            {templatePickerOpen &&
+              createPortal(
+                <div
+                  className="template-sheet-backdrop"
+                  onClick={() => setTemplatePickerOpen(false)}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Chọn mẫu thiệp cưới"
+                >
+                  <div
+                    className="template-sheet-modal"
+                    id="template-dropdown-drawer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="template-sheet-head">
+                      <div>
+                        <strong>Bộ sưu tập 22 Mẫu Thiệp Cưới</strong>
+                        <small>Chạm vào mẫu để áp dụng ngay lên bản xem trước</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="modal-close-btn"
+                        style={{ position: 'static' }}
+                        onClick={() => setTemplatePickerOpen(false)}
+                        aria-label="Đóng danh sách mẫu"
+                      >
+                        <X size={17} />
+                      </button>
+                    </div>
+
+                    <div className="category-filter-row template-sheet-cats">
+                      {THEME_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
+                          onClick={() => setThemeCat(cat)}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="theme-picker-grid is-compact template-sheet-grid">
+                      {visibleThemes.map((tid) => {
+                        const t = WEDDING_THEMES[tid];
+                        return (
+                          <button
+                            key={tid}
+                            type="button"
+                            id={`theme-card-${tid}`}
+                            className={`theme-card is-compact-card ${
+                              invitation.themeId === tid ? 'is-active' : ''
+                            }`}
+                            onClick={() => handleSelectTheme(tid)}
+                          >
+                            <div className="theme-card-top">
+                              <div className="theme-swatches">
+                                {t.swatches.map((hex, i) => (
+                                  <span key={i} style={{ backgroundColor: hex }} />
+                                ))}
+                              </div>
+                              <span className="theme-cat-tag">{t.category}</span>
+                            </div>
+                            <strong>{t.name}</strong>
+                            <small>{t.subtitle}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>,
+                document.body
+              )}
 
             <div className="editor-group">
               <h2 className="editor-group-title">Cài đặt nhanh bìa thiệp</h2>

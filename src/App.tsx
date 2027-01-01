@@ -550,7 +550,10 @@ export const App: React.FC = () => {
           <EditorPanel
             invitation={invitation}
             activeTab={editorTab}
-            onTabChange={setEditorTab}
+            onTabChange={(tab) => {
+              setEditorTab(tab);
+              setMobilePreviewExpanded(false);
+            }}
             onChange={setInvitation}
             onOpenAudioStudio={() => setWorkspaceMode('audio')}
             onTestOpenCeremony={() => setEnvelopeTriggerKey((k) => k + 1)}
@@ -565,7 +568,7 @@ export const App: React.FC = () => {
             <div className="preview-stage-toolbar">
               <div className="preview-music-badge">
                 <Music size={14} />
-                <span>
+                <span className="hide-sm">
                   {invitation.music.enabled
                     ? `${invitation.music.title} (${Math.round(invitation.music.duration)}s)`
                     : 'Đang tắt nhạc nền'}
@@ -611,10 +614,10 @@ export const App: React.FC = () => {
                   id="mobile-expand-preview-btn"
                   className="btn btn-ghost btn-sm mobile-expand-preview-btn"
                   onClick={() => setMobilePreviewExpanded((v) => !v)}
-                  title={mobilePreviewExpanded ? 'Thu gọn bản xem thử' : 'Mở rộng bản xem thử'}
+                  title={mobilePreviewExpanded ? 'Mở lại bảng chỉnh sửa' : 'Xem toàn bộ bản xem trước'}
                 >
                   {mobilePreviewExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                  <span>{mobilePreviewExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+                  <span>{mobilePreviewExpanded ? 'Chỉnh sửa' : 'Xem lớn'}</span>
                 </button>
 
                 <div className="device-toggle" role="group" aria-label="Khung xem trước">

@@ -7108,4 +7108,280 @@ img {
   }
 }
 
+/* ==========================================================================
+   V8 POLISH: ZERO-FLASH SINGLE-PASS OPENING, DISCREET STUDIO MINI PILL,
+   CRYSTAL-CLEAR MOBILE PREVIEW & PORTAL 22-TEMPLATE BOTTOM SHEET
+   ========================================================================== */
+
+/* 1. Keep split doors / velvet curtains solid as they physically part open */
+.opening-mode-split-doors.is-opening,
+.opening-mode-curtain-velvet.is-opening {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Guarantee hero text & photo start invisible and emerge smoothly ONCE */
+.hero-text-enter,
+.hero-photo-enter {
+  animation-fill-mode: both !important;
+}
+
+/* 2. Discreet corner mini music/scroll buttons inside Studio Preview (zero artwork overlap!) */
+.inv-music-pill.is-studio-mini-pill {
+  position: absolute !important;
+  top: 6px !important;
+  right: 8px !important;
+  left: auto !important;
+  margin: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  padding: 3px !important;
+  gap: 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 252, 247, 0.88) !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 3px 10px rgba(24, 18, 14, 0.12) !important;
+  z-index: 15 !important;
+}
+
+.inv-music-pill.is-studio-mini-pill .inv-autoscroll-btn,
+.inv-music-pill.is-studio-mini-pill .inv-music-toggle {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.inv-music-pill.is-studio-mini-pill .vinyl-disc {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.invitation-canvas.is-embedded-preview .inv-hero {
+  padding-top: 44px;
+}
+
+.invitation-canvas.is-embedded-preview .nb-lantern-tr {
+  top: 34px !important;
+}
+
+/* 3. Clean Portal Bottom-Sheet / Modal for 22 Wedding Templates */
+.template-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  background: rgba(22, 16, 12, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.template-sheet-modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: 82dvh;
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(18, 12, 8, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.template-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.template-sheet-head strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.template-sheet-head small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.template-sheet-cats {
+  padding: 10px 14px 6px;
+  flex-shrink: 0;
+}
+
+.template-sheet-grid {
+  flex: 1;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+  padding: 6px 14px 18px !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 4. Spacious, Easy-to-See Mobile Studio Preview & Collapsible Bottom Editor */
+@media (max-width: 1024px) {
+  .preview-stage {
+    flex: 0 0 64% !important;
+    max-height: 66% !important;
+    min-height: 300px !important;
+  }
+
+  .editor-panel {
+    flex: 1 1 36% !important;
+  }
+
+  /* True full-screen preview mode: collapse editor down to just its tab strip! */
+  .atelier-workspace.is-mobile-preview-expanded .preview-stage {
+    flex: 1 1 calc(100% - 46px) !important;
+    max-height: none !important;
+  }
+
+  .atelier-workspace.is-mobile-preview-expanded .editor-panel {
+    flex: 0 0 46px !important;
+  }
+
+  .atelier-workspace.is-mobile-preview-expanded .editor-scroll-body {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Bottom sheet pinned to bottom edge on phones */
+  .template-sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .template-sheet-modal {
+    border-radius: 20px 20px 0 0;
+    max-height: 82dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Clean framed preview card with full hero & couple faces visible at first glance */
+  .preview-viewport-scroll {
+    padding: 8px 10px 14px !important;
+    background: #efe8de;
+  }
+
+  .invitation-canvas.is-embedded-preview .inv-hero {
+    padding: 40px 14px 18px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .hero-layout-magazine {
+    padding: 0 0 18px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .magazine-cover-wrap {
+    height: 340px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .nb-top-names {
+    margin: 4px 0 10px !important;
+    font-size: 19px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .nb-blossom-tl {
+    width: 74px !important;
+    top: -4px !important;
+    left: -4px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .nb-lantern-tr {
+    width: 40px !important;
+    top: 36px !important;
+    right: 6px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .hero-photo-shell {
+    max-width: 208px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .hero-photo-shell.frame-full-bleed {
+    max-width: none !important;
+    width: calc(100% + 28px) !important;
+    margin: 0 -14px 14px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .hero-photo-shell .hero-photo-inner {
+    aspect-ratio: 4 / 4.5 !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .inv-couple-heading {
+    font-size: 26px !important;
+    margin: 4px 0 8px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .inv-date-ribbon,
+  .invitation-canvas.is-embedded-preview .nb-date-ribbon {
+    margin: 6px auto 10px !important;
+    padding: 5px 12px !important;
+    font-size: 11px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .inv-quote {
+    font-size: 12px !important;
+    margin: 8px auto 0 !important;
+  }
+
+  /* Compact sealed cover inside mobile preview */
+  .invitation-canvas.is-embedded-preview.is-sealed-mode {
+    height: 440px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .envelope-overlay {
+    min-height: 440px !important;
+    padding: 16px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .envelope-card {
+    padding: 20px 16px !important;
+  }
+
+  .invitation-canvas.is-embedded-preview .envelope-names {
+    font-size: 24px !important;
+  }
+
+  /* Compact bottom editor spacing */
+  .editor-scroll-body {
+    padding: 10px 10px 16px !important;
+  }
+
+  .compact-stack {
+    gap: 10px !important;
+  }
+
+  .editor-group {
+    padding: 10px !important;
+    gap: 8px !important;
+  }
+}
+
+
 
