@@ -98,6 +98,9 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
   const [isDragOver, setIsDragOver] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [statusBanner, setStatusBanner] = useState('');
+  const [appliedModal, setAppliedModal] = useState<{ title: string; duration: number } | null>(
+    null
+  );
   const [startInput, setStartInput] = useState(formatTime(trimStart));
   const [endInput, setEndInput] = useState(formatTime(trimEnd));
 
@@ -365,9 +368,11 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
         sizeBytes: persistedSize,
       });
 
+      const finalTitle = trackTitle.trim() || 'Nhạc cưới';
       setStatusBanner(
-        `Đã áp dụng đoạn nhạc "${trackTitle.trim() || 'Nhạc cưới'}" (${formatTime(rendered.duration)}) vào thiệp cưới!`
+        `Đã áp dụng đoạn nhạc "${finalTitle}" (${formatTime(rendered.duration)}) vào thiệp cưới!`
       );
+      setAppliedModal({ title: finalTitle, duration: rendered.duration });
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Có lỗi khi xuất đoạn nhạc đã chỉnh sửa.'
@@ -889,6 +894,57 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
           )}
         </div>
       </div>
+
+      {appliedModal && (
+        <div
+          className="studio-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Đã áp dụng nhạc vào thiệp"
+          onClick={() => setAppliedModal(null)}
+        >
+          <div
+            className="studio-modal audio-applied-modal"
+            id="audio-applied-confirm-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="audio-applied-icon">
+              <Check size={28} />
+            </div>
+            <h3 className="modal-title" style={{ fontSize: 24 }}>
+              Áp dụng nhạc thành công!
+            </h3>
+            <p className="modal-desc" style={{ marginBottom: 18 }}>
+              Đã gắn đoạn nhạc <strong>“{appliedModal.title}”</strong> (
+              {formatTime(appliedModal.duration)}) vào thiệp cưới của bạn. Bạn có muốn quay lại
+              trang chỉnh sửa thiệp ngay không?
+            </p>
+            <div className="audio-applied-actions">
+              {onBackToStudio && (
+                <button
+                  type="button"
+                  id="audio-applied-return-btn"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setAppliedModal(null);
+                    onBackToStudio();
+                  }}
+                >
+                  Có, quay lại chỉnh sửa thiệp
+                </button>
+              )}
+              <button
+                type="button"
+                id="audio-applied-stay-btn"
+                className="btn btn-secondary"
+                onClick={() => setAppliedModal(null)}
+              >
+                Ở lại chỉnh nhạc tiếp
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

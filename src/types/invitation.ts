@@ -26,7 +26,15 @@ export type ThemeId =
   | 'vuon-hoa-hong-phap'
   | 'chieu-thu-ha-noi'
   | 'le-duong-nha-tho'
-  | 'tiem-tra-kyoto';
+  | 'tiem-tra-kyoto'
+  | 'tap-chi-our-love'
+  | 'phong-bi-kem-hoa-cuc'
+  | 'hong-pastel-marry-me'
+  | 'dong-co-fall-in-love'
+  | 'bien-xanh-dai-phim'
+  | 'trang-bac-khung-vom'
+  | 'phong-bi-xanh-reu'
+  | 'kem-be-vay-ren';
 
 export type HeroLayoutStyle =
   | 'nhat-binh-imperial'
@@ -213,6 +221,21 @@ export interface AnimationTiming {
   autoScrollSpeed: number;
 }
 
+export type TypographyFontPair =
+  | 'theme-default'
+  | 'classic-serif'
+  | 'romantic-script'
+  | 'modern-editorial'
+  | 'royal-vietnam'
+  | 'minimal-sans';
+
+export interface TypographySettings {
+  fontPair: TypographyFontPair;
+  fontScale: number; // 0.85 to 1.30
+  titleColor?: string; // optional override for heading/accent color
+  bodyColor?: string; // optional override for ink/body color
+}
+
 export interface WeddingInvitation {
   slug: string;
   themeId: ThemeId;
@@ -225,6 +248,7 @@ export interface WeddingInvitation {
   closingEffect?: ClosingEffectStyle;
   autoScrollOnOpen?: boolean;
   animationTiming?: AnimationTiming;
+  typography?: TypographySettings;
   guestSalutation?: string;
   guestNames?: string[];
   cloudSyncUrl?: string;

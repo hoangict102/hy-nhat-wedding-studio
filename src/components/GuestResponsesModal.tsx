@@ -57,6 +57,53 @@ export const GuestResponsesModal: React.FC<GuestResponsesModalProps> = ({
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
   const [copiedScript, setCopiedScript] = useState(false);
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(() =>
+    invitation.cloudSyncUrl?.startsWith('https://script.google.com/') ? 4 : 1
+  );
+  const [cloudUrlDraft, setCloudUrlDraft] = useState(invitation.cloudSyncUrl || '');
+  const [urlHint, setUrlHint] = useState<{ kind: 'ok' | 'warn' | 'error'; text: string } | null>(
+    null
+  );
+
+  const validateCloudUrl = (raw: string): { valid: boolean; kind: 'ok' | 'warn' | 'error'; text: string } | null => {
+    const val = raw.trim();
+    if (!val) return null;
+    if (val.includes('function doPost') || val.includes('SpreadsheetApp') || val.startsWith('//')) {
+      return {
+        valid: false,
+        kind: 'error',
+        text: 'Ôi, bạn vừa dán nhầm đoạn mã lệnh! Đoạn mã đó dùng để dán ở Bước 2 (trong Google Sheet). Ở ô này chỉ dán đường link bắt đầu bằng https://script.google.com/... thôi nhé.',
+      };
+    }
+    if (val.includes('docs.google.com/spreadsheets')) {
+      return {
+        valid: false,
+        kind: 'warn',
+        text: 'Đây là link mở bảng tính Google Sheet, chưa phải link kết nối tự động. Hãy làm nhanh Bước 3 để lấy link bắt đầu bằng https://script.google.com/macros/s/.../exec nhé!',
+      };
+    }
+    if (/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(val)) {
+      return {
+        valid: true,
+        kind: 'ok',
+        text: 'Link kết nối hợp lệ! Bấm "Kết nối & Kiểm tra ngay" bên dưới là xong.',
+      };
+    }
+    return {
+      valid: false,
+      kind: 'warn',
+      text: 'Link kết nối chuẩn sẽ bắt đầu bằng https://script.google.com/macros/s/... và kết thúc bằng /exec.',
+    };
+  };
+
+  const handleCloudUrlChange = (val: string) => {
+    setCloudUrlDraft(val);
+    const check = validateCloudUrl(val);
+    setUrlHint(check ? { kind: check.kind, text: check.text } : null);
+    if (!val.trim() || check?.valid) {
+      onUpdateCloudSyncUrl(val.trim());
+    }
+  };
 
   const rsvps = invitation.rsvps || [];
   const wishes = invitation.wishes || [];
@@ -361,64 +408,225 @@ export const GuestResponsesModal: React.FC<GuestResponsesModalProps> = ({
           </div>
         )}
 
-        {/* TAB 3: FREE GOOGLE SHEET CLOUD SYNC */}
+        {/* TAB 3: BEGINNER-FRIENDLY 4-STEP GOOGLE SHEET CLOUD SYNC WIZARD */}
         {tab === 'cloud' && (
           <div className="dashboard-tab-body cloud-sync-panel">
-            <div className="share-media-note" style={{ marginBottom: 12 }}>
-              <Cloud size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                <strong>Tại sao cần kết nối Google Sheet?</strong> GitHub Pages là web tĩnh không có máy chủ cơ sở dữ liệu riêng. Khi bạn dán link Google Sheet miễn phí vào đây và xuất bản lại thiệp, <strong>mọi xác nhận RSVP &amp; lời chúc từ điện thoại của hàng trăm khách mời sẽ tự động đổ thẳng vào Google Sheet của riêng bạn</strong> và đồng bộ về đây!
-              </span>
+            <div className="cloud-hero-banner">
+              <div className="cloud-hero-status">
+                <Cloud size={18} />
+                <div>
+                  <strong>
+                    {invitation.cloudSyncUrl?.startsWith('https://script.google.com/')
+                      ? 'Đã kết nối Google Sheet tự động!'
+                      : 'Tự động lưu khách mời vào Google Sheet miễn phí'}
+                  </strong>
+                  <small>
+                    Mỗi khi khách bấm xác nhận tham dự hoặc gửi lời chúc trên điện thoại, tên khách sẽ tự động lưu ngay vào bảng Google Sheet riêng của bạn.
+                  </small>
+                </div>
+              </div>
             </div>
 
-            <label className="form-field" style={{ marginBottom: 10 }}>
-              <span>Link Google Apps Script Web App (/exec)</span>
-              <input
-                type="url"
-                id="cloud-sync-url-input"
-                placeholder="https://script.google.com/macros/s/.../exec"
-                value={invitation.cloudSyncUrl || ''}
-                onChange={(e) => onUpdateCloudSyncUrl(e.target.value)}
-              />
-            </label>
-
-            <div className="cloud-sync-actions">
-              <a
-                href="https://docs.google.com/spreadsheets/d/1TPUO4O_mv3cHusJJ_kxwiwfCiT2KMAFcqjZBlmYtnns/edit"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-secondary btn-sm"
-              >
-                <ExternalLink size={14} />
-                <span>Mở Google Sheet Dophin đã tạo sẵn</span>
-              </a>
-
-              <button
-                type="button"
-                id="copy-apps-script-btn"
-                className="btn btn-secondary btn-sm"
-                onClick={() => void handleCopyScript()}
-              >
-                {copiedScript ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedScript ? 'Đã chép mã Apps Script!' : 'Sao chép mã Google Apps Script'}</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => void handleSyncNow()}
-                disabled={syncing || !invitation.cloudSyncUrl?.trim()}
-              >
-                <RefreshCw size={14} className={syncing ? 'spin' : ''} />
-                <span>{syncing ? 'Đang kết nối...' : 'Kiểm tra & Đồng bộ ngay'}</span>
-              </button>
+            {/* 4-Step Progress Stepper */}
+            <div className="cloud-wizard-stepper" role="tablist" aria-label="4 bước kết nối Google Sheet">
+              {(
+                [
+                  { step: 1 as const, label: 'Mở bảng' },
+                  { step: 2 as const, label: 'Dán mã' },
+                  { step: 3 as const, label: 'Lấy link' },
+                  { step: 4 as const, label: 'Kết nối' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.step}
+                  type="button"
+                  id={`cloud-step-btn-${item.step}`}
+                  className={`cloud-step-pill ${wizardStep === item.step ? 'is-active' : ''} ${
+                    wizardStep > item.step ? 'is-done' : ''
+                  }`}
+                  onClick={() => setWizardStep(item.step)}
+                >
+                  <span className="cloud-step-dot">{wizardStep > item.step ? '✓' : item.step}</span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
             </div>
 
-            <ol className="cloud-guide-steps">
-              <li>Bấm <strong>Mở Google Sheet Dophin đã tạo sẵn</strong> (đã có đủ 3 tab <code>RSVP</code>, <code>LoiChuc</code>, <code>TongQuan</code>).</li>
-              <li>Chọn menu <strong>Tiện ích mở rộng → Apps Script</strong>, xóa mã cũ rồi dán đoạn mã vừa sao chép vào và bấm Lưu.</li>
-              <li>Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web</strong>, chọn quyền truy cập <strong>Bất kỳ ai (Anyone)</strong> rồi sao chép URL <code>/exec</code> dán vào ô phía trên và bấm <strong>Xuất bản</strong> lại thiệp!</li>
-            </ol>
+            {/* STEP 1 */}
+            {wizardStep === 1 && (
+              <div className="cloud-wizard-card" id="cloud-wizard-step-1">
+                <h3>Bước 1/4: Mở bảng Google Sheet đã tạo sẵn cho bạn</h3>
+                <p>
+                  Dophin đã tạo sẵn bảng quản lý khách mời riêng trên tài khoản Google của bạn (có sẵn 3 trang: <strong>RSVP</strong>, <strong>Lời chúc</strong> và <strong>Tổng quan</strong>).
+                </p>
+                <div className="cloud-wizard-actions">
+                  <a
+                    href="https://docs.google.com/spreadsheets/d/1TPUO4O_mv3cHusJJ_kxwiwfCiT2KMAFcqjZBlmYtnns/edit"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary"
+                  >
+                    <ExternalLink size={15} />
+                    <span>Mở Google Sheet của bạn</span>
+                  </a>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setWizardStep(2)}
+                  >
+                    Đã mở xong → Sang Bước 2
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 2 */}
+            {wizardStep === 2 && (
+              <div className="cloud-wizard-card" id="cloud-wizard-step-2">
+                <h3>Bước 2/4: Chép đoạn mã tự động vào Google Sheet</h3>
+                <p>Chỉ cần làm đúng 1 lần duy nhất, không cần biết lập trình:</p>
+                <ol className="cloud-simple-list">
+                  <li>Bấm nút đỏ <strong>Sao chép đoạn mã tự động</strong> bên dưới.</li>
+                  <li>
+                    Quay sang trang Google Sheet vừa mở → trên thanh menu bấm{' '}
+                    <strong>Tiện ích mở rộng → Apps Script</strong>.
+                  </li>
+                  <li>
+                    Bôi đen xóa hết chữ cũ trong ô soạn thảo → bấm <strong>Dán (Ctrl + V)</strong> → bấm <strong>Lưu (Ctrl + S)</strong>.
+                  </li>
+                </ol>
+                <div className="cloud-wizard-actions">
+                  <button
+                    type="button"
+                    id="copy-apps-script-btn"
+                    className="btn btn-primary"
+                    onClick={() => void handleCopyScript()}
+                  >
+                    {copiedScript ? <Check size={15} /> : <Copy size={15} />}
+                    <span>
+                      {copiedScript
+                        ? 'Đã sao chép xong! Hãy dán vào Apps Script'
+                        : 'Sao chép đoạn mã tự động'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setWizardStep(3)}
+                  >
+                    Đã dán &amp; lưu → Sang Bước 3
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3 */}
+            {wizardStep === 3 && (
+              <div className="cloud-wizard-card" id="cloud-wizard-step-3">
+                <h3>Bước 3/4: Bấm nút “Triển khai” để lấy đường link</h3>
+                <p>Vẫn ở màn hình Apps Script đó, bạn bấm theo đúng 4 chạm sau:</p>
+                <ol className="cloud-simple-list">
+                  <li>
+                    Bấm nút xanh <strong>Triển khai (Deploy)</strong> ở góc trên bên phải → chọn{' '}
+                    <strong>Tùy chọn triển khai mới</strong>.
+                  </li>
+                  <li>
+                    Bấm biểu tượng bánh răng ⚙ bên trái → chọn <strong>Ứng dụng web</strong>.
+                  </li>
+                  <li>
+                    Ở dòng <strong>Ai có quyền truy cập</strong>, chọn{' '}
+                    <strong>Bất kỳ ai (Anyone)</strong>.
+                  </li>
+                  <li>
+                    Bấm <strong>Triển khai</strong> (nếu hiện bảng cấp quyền Google, bấm <em>Cho phép</em>) → bấm <strong>Sao chép</strong> đường link <code>https://script.google.com/.../exec</code>.
+                  </li>
+                </ol>
+                <div className="cloud-wizard-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setWizardStep(4)}
+                  >
+                    Đã sao chép link → Sang Bước 4
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setWizardStep(2)}
+                  >
+                    ← Quay lại Bước 2
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 4 */}
+            {wizardStep === 4 && (
+              <div className="cloud-wizard-card" id="cloud-wizard-step-4">
+                <h3>Bước 4/4: Dán đường link vào ô dưới đây là hoàn tất!</h3>
+                <label className="form-field" style={{ marginBottom: 8 }}>
+                  <span>Dán link bắt đầu bằng https://script.google.com/.../exec</span>
+                  <input
+                    type="url"
+                    id="cloud-sync-url-input"
+                    placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                    value={cloudUrlDraft}
+                    onChange={(e) => handleCloudUrlChange(e.target.value)}
+                  />
+                </label>
+
+                {urlHint && (
+                  <div className={`cloud-url-feedback is-${urlHint.kind}`} role="alert">
+                    {urlHint.text}
+                  </div>
+                )}
+
+                <div className="cloud-wizard-actions">
+                  <button
+                    type="button"
+                    id="cloud-sync-test-btn"
+                    className="btn btn-primary"
+                    onClick={() => void handleSyncNow()}
+                    disabled={syncing || !invitation.cloudSyncUrl?.trim()}
+                  >
+                    <RefreshCw size={15} className={syncing ? 'spin' : ''} />
+                    <span>{syncing ? 'Đang kiểm tra...' : 'Kết nối & Đồng bộ ngay'}</span>
+                  </button>
+                  {cloudUrlDraft && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setCloudUrlDraft('');
+                        setUrlHint(null);
+                        onUpdateCloudSyncUrl('');
+                      }}
+                    >
+                      Xóa ô dán lại
+                    </button>
+                  )}
+                </div>
+                <p className="cloud-final-tip">
+                  Sau khi kết nối thành công, hãy bấm <strong>Lưu &amp; Xuất bản</strong> lại thiệp 1 lần để link mới gửi khách tự động lưu vào Google Sheet!
+                </p>
+              </div>
+            )}
+
+            {/* Quick Zero-Setup Alternative */}
+            <div className="cloud-quick-alt">
+              <span>Không muốn cài Google Sheet? Bạn vẫn có thể xuất nhanh danh sách khách tại máy này:</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() =>
+                  exportRsvpsToCsv(rsvps, `${invitation.groomShort}-${invitation.brideShort}`)
+                }
+                disabled={rsvps.length === 0}
+              >
+                <Download size={13} />
+                <span>Tải file Excel (.csv)</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

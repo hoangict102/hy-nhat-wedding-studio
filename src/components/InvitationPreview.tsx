@@ -23,7 +23,13 @@ import {
 } from 'lucide-react';
 import { encodeWavBuffer } from '../audio/audioEngine';
 import { synthesizeSampleMelody } from '../audio/sampleMelodies';
-import { normalizeAnimationTiming, normalizePhotoFrame, WEDDING_THEMES } from '../data/themes';
+import {
+  FONT_PAIR_OPTIONS,
+  normalizeAnimationTiming,
+  normalizePhotoFrame,
+  normalizeTypography,
+  WEDDING_THEMES,
+} from '../data/themes';
 import type { GuestWish, WeddingInvitation } from '../types/invitation';
 import { formatVietnameseDate } from '../utils/imageUtils';
 import { buildVietQrPayload, generateQrDataUrl } from '../utils/qrUtils';
@@ -645,13 +651,20 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
   const heroSrc = invitation.heroPhoto || `${import.meta.env.BASE_URL}images/hero-couple.jpg`;
   const animKey = `${theme.id}-${replayTriggerKey}-${localReplayCount}`;
 
+  const typo = normalizeTypography(invitation.typography);
+  const selectedFontPair =
+    FONT_PAIR_OPTIONS.find((f) => f.id === typo.fontPair) || FONT_PAIR_OPTIONS[0];
+  const resolvedDisplayFont = selectedFontPair.display || theme.fonts.display;
+  const resolvedScriptFont = selectedFontPair.script || theme.fonts.script;
+  const resolvedBodyFont = selectedFontPair.body || theme.fonts.body;
+
   const themeStyle = {
     '--inv-bg': theme.vars.bg,
     '--inv-surface': theme.vars.surface,
     '--inv-surface-alt': theme.vars.surfaceAlt,
-    '--inv-ink': theme.vars.ink,
+    '--inv-ink': typo.bodyColor || theme.vars.ink,
     '--inv-muted': theme.vars.muted,
-    '--inv-accent': theme.vars.accent,
+    '--inv-accent': typo.titleColor || theme.vars.accent,
     '--inv-accent-soft': theme.vars.accentSoft,
     '--inv-gold': theme.vars.gold,
     '--inv-border': theme.vars.border,
@@ -659,9 +672,10 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     '--inv-env-flap': theme.vars.envelopeFlap,
     '--inv-env-text': theme.vars.envelopeText,
     '--inv-seal': theme.vars.sealBg,
-    '--font-display': theme.fonts.display,
-    '--font-script': theme.fonts.script,
-    '--font-ui': theme.fonts.body,
+    '--font-display': resolvedDisplayFont,
+    '--font-script': resolvedScriptFont,
+    '--font-ui': resolvedBodyFont,
+    '--typo-scale': typo.fontScale.toFixed(2),
     '--anim-open-dur': `${timing.openingSec.toFixed(2)}s`,
     '--anim-open-flap-dur': `${Math.max(0.55, timing.openingSec * 0.72).toFixed(2)}s`,
     '--anim-reveal-dur': `${timing.revealSec.toFixed(2)}s`,
@@ -670,6 +684,7 @@ export const InvitationPreview: React.FC<InvitationPreviewProps> = ({
     '--anim-hero-delay-3': `${(timing.revealSec * 0.72).toFixed(2)}s`,
     '--anim-photo-dur': `${timing.photoSec.toFixed(1)}s`,
     '--anim-closing-dur': `${Math.max(2.4, timing.revealSec * 2.2).toFixed(2)}s`,
+    ...(Math.abs(typo.fontScale - 1) > 0.01 ? { zoom: typo.fontScale } : {}),
   } as React.CSSProperties;
 
   const renderHeroPhotoElement = () => (

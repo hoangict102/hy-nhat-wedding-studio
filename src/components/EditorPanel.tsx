@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -15,8 +16,10 @@ import {
   Plus,
   RotateCcw,
   Scissors,
+  Search,
   Sparkles,
   Trash2,
+  Type,
   Upload,
   Users,
   X,
@@ -26,13 +29,17 @@ import {
   ANIMATION_TIMING_PRESETS,
   ATMOSPHERE_STYLES,
   CLOSING_EFFECTS,
+  FONT_PAIR_OPTIONS,
   GALLERY_LAYOUTS,
+  getThemePreviewVisual,
   normalizeAnimationTiming,
+  normalizeTypography,
   OPENING_ANIMATIONS,
   PHOTO_EFFECTS,
   PHOTO_FILTERS,
   PHOTO_FRAMES,
   PHOTO_ITEM_ANIMATIONS,
+  TEXT_COLOR_PRESETS,
   VIET_BANKS,
   WEDDING_THEMES,
 } from '../data/themes';
@@ -42,6 +49,7 @@ import type {
   PhotoEffectStyle,
   PhotoItemAnimation,
   ThemeId,
+  TypographySettings,
   WeddingInvitation,
 } from '../types/invitation';
 import { compressImageFile } from '../utils/imageUtils';
@@ -99,11 +107,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const [uploadBusy, setUploadBusy] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [themeCat, setThemeCat] = useState<(typeof THEME_CATEGORIES)[number]>('Tất cả');
-  const [effectsSubTab, setEffectsSubTab] = useState<'frame' | 'ceremony' | 'timing' | 'album'>(
-    'frame'
-  );
+  const [templateSearch, setTemplateSearch] = useState('');
+  const [effectsSubTab, setEffectsSubTab] = useState<
+    'frame' | 'typography' | 'ceremony' | 'timing' | 'album'
+  >('frame');
   const [contentSection, setContentSection] = useState<'couple' | 'event'>('couple');
   const [newPhotoAnim, setNewPhotoAnim] = useState<PhotoItemAnimation>('zoom-fade');
+  const [animPreviewTick, setAnimPreviewTick] = useState(0);
+  const [addingMilestone, setAddingMilestone] = useState(false);
+  const [draftDate, setDraftDate] = useState('');
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftStory, setDraftStory] = useState('');
   const [cropRequest, setCropRequest] = useState<{
     src: string;
     target: 'hero' | { galleryId: string };
@@ -116,12 +130,23 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const activeFrameSpec =
     PHOTO_FRAMES.find((f) => f.id === invitation.photoFrame) || PHOTO_FRAMES[1];
   const timing = normalizeAnimationTiming(invitation.animationTiming);
+  const typography = normalizeTypography(invitation.typography);
 
   const updateTiming = (patch: Partial<AnimationTiming>) => {
     onChange((prev) => ({
       ...prev,
       animationTiming: {
         ...normalizeAnimationTiming(prev.animationTiming),
+        ...patch,
+      },
+    }));
+  };
+
+  const updateTypography = (patch: Partial<TypographySettings>) => {
+    onChange((prev) => ({
+      ...prev,
+      typography: {
+        ...normalizeTypography(prev.typography),
         ...patch,
       },
     }));
@@ -219,9 +244,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     }
   };
 
-  const visibleThemes = (Object.keys(WEDDING_THEMES) as ThemeId[]).filter(
-    (tid) => themeCat === 'Tất cả' || WEDDING_THEMES[tid].category === themeCat
-  );
+  const allThemeIds = Object.keys(WEDDING_THEMES) as ThemeId[];
+  const visibleThemes = allThemeIds.filter((tid) => {
+    const t = WEDDING_THEMES[tid];
+    if (themeCat !== 'Tất cả' && t.category !== themeCat) return false;
+    const q = templateSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      t.name.toLowerCase().includes(q) ||
+      t.subtitle.toLowerCase().includes(q) ||
+      t.category.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <aside className="editor-panel" aria-label="Bảng tùy chỉnh thiệp cưới">
@@ -241,7 +275,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </nav>
 
       <div className="editor-scroll-body">
-        {/* TAB 1: COLLAPSIBLE 22-TEMPLATE TRIGGER (OPENS CLEAN SHEET) + QUICK COVER SETTINGS */}
+        {/* TAB 1: COLLAPSIBLE 36-TEMPLATE VISUAL GALLERY + QUICK COVER SETTINGS */}
         {activeTab === 'style' && (
           <div className="editor-section-stack compact-stack">
             <div className="editor-group template-dropdown-group">
@@ -264,7 +298,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
                 </div>
                 <span className="template-trigger-cta">
-                  <span>{templatePickerOpen ? 'Đóng' : 'Đổi mẫu (28)'}</span>
+                  <span>{templatePickerOpen ? 'Đóng' : `Đổi mẫu (${allThemeIds.length})`}</span>
                   {templatePickerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 </span>
               </button>
@@ -280,14 +314,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   aria-label="Chọn mẫu thiệp cưới"
                 >
                   <div
-                    className="template-sheet-modal"
+                    className="template-sheet-modal template-gallery-modal"
                     id="template-dropdown-drawer"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="template-sheet-head">
                       <div>
-                        <strong>Bộ sưu tập 28 Mẫu Thiệp Cưới</strong>
-                        <small>Chạm vào mẫu để áp dụng ngay lên bản xem trước</small>
+                        <strong>Thư viện {allThemeIds.length} Mẫu Thiệp Cưới Dophin</strong>
+                        <small>Xem trực quan từng mẫu thiệp — chạm vào mẫu để áp dụng ngay</small>
                       </div>
                       <button
                         type="button"
@@ -300,42 +334,144 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       </button>
                     </div>
 
-                    <div className="category-filter-row template-sheet-cats">
-                      {THEME_CATEGORIES.map((cat) => (
-                        <button
-                          key={cat}
-                          type="button"
-                          className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
-                          onClick={() => setThemeCat(cat)}
-                        >
-                          {cat}
-                        </button>
-                      ))}
+                    <div className="template-gallery-toolbar">
+                      <div className="template-search-box">
+                        <Search size={14} />
+                        <input
+                          type="text"
+                          id="template-search-input"
+                          placeholder="Tìm theo tên mẫu hoặc phong cách (ví dụ: phong bì, biển, tạp chí)..."
+                          value={templateSearch}
+                          onChange={(e) => setTemplateSearch(e.target.value)}
+                        />
+                        {templateSearch && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{ width: 22, height: 22 }}
+                            onClick={() => setTemplateSearch('')}
+                            aria-label="Xóa tìm kiếm"
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="category-filter-row template-sheet-cats">
+                        {THEME_CATEGORIES.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            className={`cat-pill ${themeCat === cat ? 'is-active' : ''}`}
+                            onClick={() => setThemeCat(cat)}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="theme-picker-grid is-compact template-sheet-grid">
+                    <div className="template-visual-grid template-sheet-grid">
                       {visibleThemes.map((tid) => {
                         const t = WEDDING_THEMES[tid];
+                        const visual = getThemePreviewVisual(tid);
+                        const isSelected = invitation.themeId === tid;
                         return (
                           <button
                             key={tid}
                             type="button"
                             id={`theme-card-${tid}`}
-                            className={`theme-card is-compact-card ${
-                              invitation.themeId === tid ? 'is-active' : ''
-                            }`}
+                            className={`tpl-poster-card ${isSelected ? 'is-active' : ''}`}
                             onClick={() => handleSelectTheme(tid)}
                           >
-                            <div className="theme-card-top">
-                              <div className="theme-swatches">
-                                {t.swatches.map((hex, i) => (
-                                  <span key={i} style={{ backgroundColor: hex }} />
-                                ))}
-                              </div>
-                              <span className="theme-cat-tag">{t.category}</span>
+                            <div
+                              className={`tpl-poster-stage is-${visual.kind}`}
+                              style={{
+                                background: t.vars.bg,
+                                color: t.vars.ink,
+                                ['--tpl-accent' as string]: t.vars.accent,
+                                ['--tpl-env' as string]: t.vars.envelopeBg,
+                                ['--tpl-seal' as string]: t.vars.sealBg,
+                                ['--tpl-gold' as string]: t.vars.gold,
+                              }}
+                            >
+                              <span className="tpl-poster-badge">{t.category}</span>
+                              {isSelected && (
+                                <span className="tpl-poster-selected-check" aria-label="Đang chọn">
+                                  <Check size={12} />
+                                </span>
+                              )}
+
+                              {visual.kind === 'magazine' ? (
+                                <>
+                                  <img
+                                    src={visual.photo}
+                                    alt={t.name}
+                                    loading="lazy"
+                                    className="tpl-poster-full-img"
+                                  />
+                                  <div className="tpl-poster-mag-overlay">
+                                    <small>WEDDING INVITATION</small>
+                                    <strong style={{ fontFamily: t.fonts.display }}>
+                                      {invitation.groomShort} &amp; {invitation.brideShort}
+                                    </strong>
+                                  </div>
+                                </>
+                              ) : visual.kind === 'envelope' ? (
+                                <div className="tpl-poster-env-wrap">
+                                  <span
+                                    className="tpl-poster-mini-title"
+                                    style={{ fontFamily: t.fonts.script, color: t.vars.accent }}
+                                  >
+                                    Save the Date
+                                  </span>
+                                  <div className="tpl-poster-env-photo-peek">
+                                    <img src={visual.photo} alt={t.name} loading="lazy" />
+                                  </div>
+                                  <div
+                                    className="tpl-poster-env-body"
+                                    style={{ background: t.vars.envelopeBg }}
+                                  >
+                                    <div
+                                      className="tpl-poster-env-flap"
+                                      style={{ borderTopColor: t.vars.envelopeFlap }}
+                                    />
+                                    <span
+                                      className="tpl-poster-env-seal"
+                                      style={{ background: t.vars.sealBg }}
+                                    />
+                                  </div>
+                                  <span className="tpl-poster-mini-sub">
+                                    {invitation.groomShort} &amp; {invitation.brideShort}
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="tpl-poster-framed-wrap">
+                                  <span
+                                    className="tpl-poster-mini-title"
+                                    style={{ fontFamily: t.fonts.display, color: t.vars.accent }}
+                                  >
+                                    {invitation.groomShort} &amp; {invitation.brideShort}
+                                  </span>
+                                  <div
+                                    className={`tpl-poster-photo-box is-${visual.kind}`}
+                                    style={{ borderColor: t.vars.border }}
+                                  >
+                                    <img src={visual.photo} alt={t.name} loading="lazy" />
+                                  </div>
+                                  <div className="tpl-poster-swatches-mini">
+                                    {t.swatches.map((hex, i) => (
+                                      <span key={i} style={{ backgroundColor: hex }} />
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                            <strong>{t.name}</strong>
-                            <small>{t.subtitle}</small>
+
+                            <div className="tpl-poster-meta">
+                              <strong>{t.name}</strong>
+                              <small>{t.subtitle}</small>
+                            </div>
                           </button>
                         );
                       })}
@@ -407,10 +543,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
 
-        {/* TAB 2: COMPACT 4-PART EFFECTS, LUXURY FRAMES & ANIMATION TIMING */}
+        {/* TAB 2: COMPACT 5-PART EFFECTS, TYPOGRAPHY, LUXURY FRAMES & ANIMATION TIMING */}
         {activeTab === 'effects' && (
           <div className="editor-section-stack compact-stack">
-            <div className="segmented-inline segmented-4">
+            <div className="segmented-inline segmented-5">
               <button
                 type="button"
                 className={effectsSubTab === 'frame' ? 'is-active' : ''}
@@ -420,6 +556,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 }}
               >
                 Khung ảnh
+              </button>
+              <button
+                type="button"
+                id="effects-typography-tab-btn"
+                className={effectsSubTab === 'typography' ? 'is-active' : ''}
+                onClick={() => {
+                  setEffectsSubTab('typography');
+                  onFocusPreview?.('hero');
+                }}
+              >
+                <Type size={12} style={{ marginRight: 2, verticalAlign: '-1px' }} />
+                Chữ &amp; Màu
               </button>
               <button
                 type="button"
@@ -441,7 +589,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   onFocusPreview?.('hero');
                 }}
               >
-                <Clock size={12} style={{ marginRight: 3, verticalAlign: '-1px' }} />
+                <Clock size={12} style={{ marginRight: 2, verticalAlign: '-1px' }} />
                 Thời gian
               </button>
               <button
@@ -456,6 +604,143 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 Album
               </button>
             </div>
+
+            {effectsSubTab === 'typography' && (
+              <>
+                <div className="editor-group">
+                  <div className="editor-group-head">
+                    <h2 className="editor-group-title">Kiểu chữ (Font Việt hóa)</h2>
+                    <Type size={15} style={{ color: 'var(--crimson)' }} />
+                  </div>
+                  <div className="choice-card-grid">
+                    {FONT_PAIR_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        id={`font-pair-${opt.id}`}
+                        className={`choice-card ${typography.fontPair === opt.id ? 'is-active' : ''}`}
+                        onClick={() => {
+                          updateTypography({ fontPair: opt.id });
+                          onFocusPreview?.('hero');
+                        }}
+                      >
+                        <strong style={opt.display ? { fontFamily: opt.display } : undefined}>
+                          {opt.label}
+                        </strong>
+                        <small>{opt.desc}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="editor-group">
+                  <div className="timing-slider-head">
+                    <h2 className="editor-group-title" style={{ margin: 0 }}>
+                      Kích thước chữ toàn thiệp
+                    </h2>
+                    <strong className="mono">{Math.round(typography.fontScale * 100)}%</strong>
+                  </div>
+                  <input
+                    type="range"
+                    id="typography-scale-slider"
+                    min={0.85}
+                    max={1.3}
+                    step={0.05}
+                    value={typography.fontScale}
+                    onChange={(e) => updateTypography({ fontScale: Number(e.target.value) })}
+                    className="studio-range"
+                  />
+                  <div className="typo-size-pills">
+                    {[
+                      { label: 'Nhỏ (90%)', val: 0.9 },
+                      { label: 'Chuẩn (100%)', val: 1.0 },
+                      { label: 'Lớn (110%)', val: 1.1 },
+                      { label: 'Rất lớn (120%)', val: 1.2 },
+                    ].map((p) => (
+                      <button
+                        key={p.val}
+                        type="button"
+                        className={`cat-pill ${Math.abs(typography.fontScale - p.val) < 0.02 ? 'is-active' : ''}`}
+                        onClick={() => updateTypography({ fontScale: p.val })}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="editor-group">
+                  <div className="editor-group-head">
+                    <h2 className="editor-group-title">Màu chữ tiêu đề &amp; nội dung</h2>
+                    {(typography.titleColor || typography.bodyColor) && (
+                      <button
+                        type="button"
+                        className="inline-link-btn"
+                        onClick={() => updateTypography({ titleColor: '', bodyColor: '' })}
+                      >
+                        Khôi phục theo mẫu
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="typo-color-presets">
+                    {TEXT_COLOR_PRESETS.map((preset) => {
+                      const active =
+                        (typography.titleColor || '') === preset.title &&
+                        (typography.bodyColor || '') === preset.body;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          className={`typo-preset-chip ${active ? 'is-active' : ''}`}
+                          onClick={() =>
+                            updateTypography({ titleColor: preset.title, bodyColor: preset.body })
+                          }
+                        >
+                          <span
+                            className="typo-preset-dot"
+                            style={{ backgroundColor: preset.title || activeThemeSpec.vars.accent }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="form-grid-2" style={{ marginTop: 6 }}>
+                    <label className="form-field">
+                      <span>Màu tên &amp; tiêu đề</span>
+                      <div className="color-picker-row">
+                        <input
+                          type="color"
+                          id="typography-title-color"
+                          value={typography.titleColor || activeThemeSpec.vars.accent}
+                          onChange={(e) => updateTypography({ titleColor: e.target.value })}
+                        />
+                        <span className="mono">
+                          {(typography.titleColor || activeThemeSpec.vars.accent).toUpperCase()}
+                        </span>
+                      </div>
+                    </label>
+
+                    <label className="form-field">
+                      <span>Màu chữ nội dung</span>
+                      <div className="color-picker-row">
+                        <input
+                          type="color"
+                          id="typography-body-color"
+                          value={typography.bodyColor || activeThemeSpec.vars.ink}
+                          onChange={(e) => updateTypography({ bodyColor: e.target.value })}
+                        />
+                        <span className="mono">
+                          {(typography.bodyColor || activeThemeSpec.vars.ink).toUpperCase()}
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </>
+            )}
 
             {effectsSubTab === 'frame' && (
               <>
@@ -1182,7 +1467,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 </button>
               </div>
 
-              {/* Animation Picker When Adding New Photos */}
+              {/* Animation Picker When Adding New Photos + Live Mini Preview */}
               <div className="upload-anim-box">
                 <label className="form-field">
                   <span>
@@ -1193,7 +1478,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     id="new-photo-anim-select"
                     value={newPhotoAnim}
                     onFocus={() => onFocusPreview?.('gallery')}
-                    onChange={(e) => setNewPhotoAnim(e.target.value as PhotoItemAnimation)}
+                    onChange={(e) => {
+                      setNewPhotoAnim(e.target.value as PhotoItemAnimation);
+                      setAnimPreviewTick((t) => t + 1);
+                    }}
                   >
                     {PHOTO_ITEM_ANIMATIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1202,6 +1490,42 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     ))}
                   </select>
                 </label>
+
+                <div className="anim-mini-preview-row" id="new-photo-anim-preview">
+                  <div className="anim-mini-preview-stage">
+                    <div
+                      key={`${newPhotoAnim}-${animPreviewTick}`}
+                      className={`anim-mini-preview-card photo-item-anim-${
+                        newPhotoAnim === 'inherit' ? 'zoom-fade' : newPhotoAnim
+                      }`}
+                    >
+                      <img
+                        src={invitation.gallery[0]?.url || invitation.heroPhoto}
+                        alt="Xem trước hiệu ứng ảnh"
+                      />
+                    </div>
+                  </div>
+                  <div className="anim-mini-preview-info">
+                    <strong>
+                      Xem trước:{' '}
+                      {PHOTO_ITEM_ANIMATIONS.find((o) => o.id === newPhotoAnim)?.label || 'Mặc định'}
+                    </strong>
+                    <small>
+                      {PHOTO_ITEM_ANIMATIONS.find((o) => o.id === newPhotoAnim)?.desc ||
+                        'Hiệu ứng áp dụng cho ảnh mới tải lên.'}
+                    </small>
+                    <button
+                      type="button"
+                      id="replay-photo-anim-preview-btn"
+                      className="btn btn-secondary btn-sm"
+                      style={{ alignSelf: 'flex-start', marginTop: 4 }}
+                      onClick={() => setAnimPreviewTick((t) => t + 1)}
+                    >
+                      <RotateCcw size={12} />
+                      <span>Xem lại hiệu ứng</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div className="gallery-editor-list">
@@ -1289,20 +1613,12 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <button
                   type="button"
                   id="add-story-milestone-btn"
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-primary btn-sm"
                   onClick={() => {
-                    onChange((prev) => ({
-                      ...prev,
-                      story: [
-                        ...prev.story,
-                        {
-                          id: `s-${Date.now()}`,
-                          date: 'Tháng 05, 2027',
-                          title: 'Ngày về chung một nhà',
-                          story: 'Kỷ niệm đẹp nhất bắt đầu từ hôm nay.',
-                        },
-                      ],
-                    }));
+                    setAddingMilestone(true);
+                    setDraftDate('');
+                    setDraftTitle('');
+                    setDraftStory('');
                     onFocusPreview?.('story');
                   }}
                 >
@@ -1310,6 +1626,87 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <span>Thêm mốc</span>
                 </button>
               </div>
+
+              {addingMilestone && (
+                <div className="new-milestone-draft-card" id="new-milestone-form">
+                  <div className="new-milestone-draft-head">
+                    <strong>Nhập cột mốc kỷ niệm mới</strong>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => setAddingMilestone(false)}
+                      aria-label="Đóng khung thêm mốc"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <label className="form-field">
+                    <span>Thời gian (ví dụ: Tháng 05, 2027)</span>
+                    <input
+                      type="text"
+                      id="draft-milestone-date"
+                      autoFocus
+                      placeholder="Tháng 05, 2027"
+                      value={draftDate}
+                      onChange={(e) => setDraftDate(e.target.value)}
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Tiêu đề cột mốc</span>
+                    <input
+                      type="text"
+                      id="draft-milestone-title"
+                      placeholder="Ngày về chung một nhà..."
+                      value={draftTitle}
+                      onChange={(e) => setDraftTitle(e.target.value)}
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Câu chuyện ngắn</span>
+                    <textarea
+                      id="draft-milestone-story"
+                      rows={2}
+                      placeholder="Kể lại khoảnh khắc đáng nhớ của hai bạn..."
+                      value={draftStory}
+                      onChange={(e) => setDraftStory(e.target.value)}
+                    />
+                  </label>
+                  <div className="new-milestone-draft-actions">
+                    <button
+                      type="button"
+                      id="save-new-milestone-btn"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        onChange((prev) => ({
+                          ...prev,
+                          story: [
+                            ...prev.story,
+                            {
+                              id: `s-${Date.now()}`,
+                              date: draftDate.trim() || 'Tháng 05, 2027',
+                              title: draftTitle.trim() || 'Ngày về chung một nhà',
+                              story:
+                                draftStory.trim() || 'Kỷ niệm đẹp nhất bắt đầu từ hôm nay.',
+                            },
+                          ],
+                        }));
+                        setAddingMilestone(false);
+                        onFocusPreview?.('story', true);
+                      }}
+                    >
+                      <Check size={14} />
+                      <span>Lưu cột mốc</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setAddingMilestone(false)}
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="story-editor-list">
                 {invitation.story.map((m) => (
