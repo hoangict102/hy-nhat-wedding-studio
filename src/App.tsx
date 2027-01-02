@@ -111,6 +111,7 @@ export const App: React.FC = () => {
   // Studio state
   const [invitation, setInvitation] = useState<WeddingInvitation>(DEFAULT_INVITATION);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('studio');
+  const [pendingAudioFile, setPendingAudioFile] = useState<File | null>(null);
   const [editorTab, setEditorTab] = useState<EditorTab>('style');
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('mobile');
   const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
@@ -617,6 +618,8 @@ export const App: React.FC = () => {
         <main className="atelier-main-scroll">
           <AudioStudio
             music={invitation.music}
+            pendingFile={pendingAudioFile}
+            onPendingFileConsumed={() => setPendingAudioFile(null)}
             onApplyMusic={(nextMusic) => {
               setInvitation((prev) => ({ ...prev, music: nextMusic }));
               showToast('Đã cập nhật đoạn nhạc đã cắt vào thiệp cưới!');
@@ -640,6 +643,10 @@ export const App: React.FC = () => {
             }}
             onChange={setInvitation}
             onOpenAudioStudio={() => setWorkspaceMode('audio')}
+            onQuickUploadAudio={(file) => {
+              setPendingAudioFile(file);
+              setWorkspaceMode('audio');
+            }}
             onFocusPreview={triggerFocusPreview}
             onOpenGuestDashboard={() => setShowGuestDashboard(true)}
             onTestOpenCeremony={() => {

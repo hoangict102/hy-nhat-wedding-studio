@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { formatFileSize, formatTime } from '../audio/audioEngine';
+import { formatFileSize, formatTime, MEDIA_ACCEPT_ATTR } from '../audio/audioEngine';
 import {
   ANIMATION_TIMING_PRESETS,
   ATMOSPHERE_STYLES,
@@ -56,6 +56,7 @@ interface EditorPanelProps {
   onTabChange: (tab: EditorTab) => void;
   onChange: (updater: (prev: WeddingInvitation) => WeddingInvitation) => void;
   onOpenAudioStudio: () => void;
+  onQuickUploadAudio?: (file: File) => void;
   onTestOpenCeremony?: () => void;
   onReplayAnimations?: () => void;
   onFocusPreview?: (section: PreviewFocusSection, force?: boolean) => void;
@@ -86,6 +87,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onTabChange,
   onChange,
   onOpenAudioStudio,
+  onQuickUploadAudio,
   onTestOpenCeremony,
   onReplayAnimations,
   onFocusPreview,
@@ -93,6 +95,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 }) => {
   const heroUploadRef = useRef<HTMLInputElement | null>(null);
   const galleryUploadRef = useRef<HTMLInputElement | null>(null);
+  const audioUploadRef = useRef<HTMLInputElement | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [themeCat, setThemeCat] = useState<(typeof THEME_CATEGORIES)[number]>('Tất cả');
@@ -1374,7 +1377,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </div>
         )}
 
-        {/* TAB 5: MUSIC */}
+        {/* TAB 5: MUSIC (SIMPLE 1-TAP AUDIO/VIDEO UPLOAD + TRIM) */}
         {activeTab === 'music' && (
           <div className="editor-section-stack">
             <div className="editor-group">
@@ -1394,46 +1397,64 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <span>Bật nhạc nền trên thiệp cưới</span>
               </label>
 
+              <input
+                ref={audioUploadRef}
+                id="quick-audio-video-upload"
+                type="file"
+                accept={MEDIA_ACCEPT_ATTR}
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file && onQuickUploadAudio) {
+                    onQuickUploadAudio(file);
+                  } else if (file) {
+                    onOpenAudioStudio();
+                  }
+                }}
+              />
+
               <div className="music-summary-card">
                 <div className="music-summary-head">
                   <div className="music-disc-icon">
                     <Music size={18} />
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <strong>{invitation.music.title}</strong>
-                    <small>{invitation.music.artist}</small>
+                    <small>
+                      {invitation.music.artist} • {formatTime(invitation.music.duration)}
+                      {invitation.music.sizeBytes ? ` (${formatFileSize(invitation.music.sizeBytes)})` : ''}
+                    </small>
                   </div>
-                </div>
-
-                <div className="music-summary-specs mono">
-                  <span>
-                    Đoạn cắt: {formatTime(invitation.music.trimStart)} →{' '}
-                    {formatTime(invitation.music.trimEnd)}
-                  </span>
-                  <span>
-                    Thời lượng: {formatTime(invitation.music.duration)}
-                    {invitation.music.sizeBytes ? ` • ${formatFileSize(invitation.music.sizeBytes)}` : ''}
-                  </span>
-                  <span>
-                    Vào êm: {invitation.music.fadeIn.toFixed(1)}s • Kết mượt:{' '}
-                    {invitation.music.fadeOut.toFixed(1)}s
-                  </span>
                 </div>
 
                 {invitation.music.audioUrl && (
                   <audio controls src={invitation.music.audioUrl} className="music-mini-player" />
                 )}
 
-                <button
-                  type="button"
-                  id="open-audio-studio-inline"
-                  className="btn btn-primary"
-                  style={{ width: '100%' }}
-                  onClick={onOpenAudioStudio}
-                >
-                  <Scissors size={16} />
-                  <span>Mở Phòng Cắt &amp; Tải Nhạc Lên</span>
-                </button>
+                <div className="music-quick-actions">
+                  <button
+                    type="button"
+                    id="quick-upload-music-btn"
+                    className="btn btn-primary"
+                    style={{ width: '100%' }}
+                    onClick={() => audioUploadRef.current?.click()}
+                  >
+                    <Upload size={15} />
+                    <span>Chọn nhạc hoặc video (MP3, MP4, MOV...)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="open-audio-studio-inline"
+                    className="btn btn-secondary"
+                    style={{ width: '100%' }}
+                    onClick={onOpenAudioStudio}
+                  >
+                    <Scissors size={15} />
+                    <span>Cắt đoạn nhạc / Chọn nhạc mẫu</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

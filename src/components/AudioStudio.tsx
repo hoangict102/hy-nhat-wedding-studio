@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
+  Film,
   Loader2,
   Maximize2,
   Music,
@@ -21,7 +24,9 @@ import {
   decodeAudioFile,
   formatFileSize,
   formatTime,
+  isVideoFile,
   LiveAudioPreview,
+  MEDIA_ACCEPT_ATTR,
   parseTimeInput,
   renderEditedAudio,
 } from '../audio/audioEngine';
@@ -31,30 +36,43 @@ import { WaveformCanvas } from './WaveformCanvas';
 
 interface AudioStudioProps {
   music: MusicConfig;
+  pendingFile?: File | null;
+  onPendingFileConsumed?: () => void;
   onApplyMusic: (nextMusic: MusicConfig) => void;
   onBackToStudio?: () => void;
 }
 
 const TONE_OPTIONS: { id: TonePreset; label: string; desc: string }[] = [
-  { id: 'original', label: 'Nguyên bản', desc: 'Giữ nguyên bản thu gốc' },
-  { id: 'warm', label: 'Ấm áp lễ đường', desc: 'Trầm ấm, dịu dải cao' },
-  { id: 'soft', label: 'Dịu nhẹ nền thiệp', desc: 'Êm ái khi khách đọc thiệp' },
-  { id: 'crystal', label: 'Trong trẻo', desc: 'Sáng mượt cho piano & acoustic' },
+  { id: 'original', label: 'Nguyên bản', desc: 'Giữ nguyên âm gốc' },
+  { id: 'warm', label: 'Ấm áp', desc: 'Trầm ấm, dịu dải cao' },
+  { id: 'soft', label: 'Dịu nhẹ', desc: 'Êm ái làm nhạc nền' },
+  { id: 'crystal', label: 'Trong trẻo', desc: 'Sáng mượt piano/acoustic' },
 ];
 
 export const AudioStudio: React.FC<AudioStudioProps> = ({
   music,
+  pendingFile,
+  onPendingFileConsumed,
   onApplyMusic,
   onBackToStudio,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewEngineRef = useRef<LiveAudioPreview | null>(null);
 
+  const [sourceTab, setSourceTab] = useState<'upload' | 'samples'>(
+    music.sourceType === 'uploaded' ? 'upload' : 'upload'
+  );
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
   const [activeSampleId, setActiveSampleId] = useState<string>('piano-sunrise');
   const [sourceType, setSourceType] = useState<'uploaded' | 'sample'>(
     music.sourceType === 'uploaded' ? 'uploaded' : 'sample'
   );
+  const [uploadedFileMeta, setUploadedFileMeta] = useState<{
+    name: string;
+    isVideo: boolean;
+  } | null>(null);
   const [trackTitle, setTrackTitle] = useState(music.title || 'Khúc Dạo Đầu Ngày Chung Đôi');
   const [trackArtist, setTrackArtist] = useState(music.artist || 'Dophin Acoustic Ensemble');
 
@@ -75,6 +93,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
 
   const [isDecoding, setIsDecoding] = useState(false);
+  const [decodingLabel, setDecodingLabel] = useState('Đang giải mã sóng âm...');
   const [isRendering, setIsRendering] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -82,13 +101,75 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
   const [startInput, setStartInput] = useState(formatTime(trimStart));
   const [endInput, setEndInput] = useState(formatTime(trimEnd));
 
-  // Initialize preview engine & load default sample melody once
+  const stopPlayback = () => {
+    previewEngineRef.current?.stop();
+    setIsPlaying(false);
+  };
+
+  const handleFileSelected = async (file: File | undefined | null) => {
+    if (!file) return;
+    stopPlayback();
+    setErrorMsg('');
+    setStatusBanner('');
+
+    const videoMode = isVideoFile(file);
+    const maxMb = videoMode ? 150 : 50;
+    if (file.size > maxMb * 1024 * 1024) {
+      setErrorMsg(`Tệp vượt quá ${maxMb}MB. Vui lòng chọn tệp gọn nhẹ hơn.`);
+      return;
+    }
+
+    setDecodingLabel(
+      videoMode
+        ? `Đang tách nhạc từ video "${file.name}"...`
+        : `Đang giải mã "${file.name}"...`
+    );
+    setIsDecoding(true);
+    try {
+      const decoded = await decodeAudioFile(file);
+      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+      setAudioBuffer(decoded);
+      setSourceType('uploaded');
+      setSourceTab('upload');
+      setActiveSampleId('');
+      setUploadedFileMeta({ name: file.name, isVideo: videoMode });
+      setTrackTitle(cleanName || 'Nhạc cưới của chúng mình');
+      setTrackArtist(videoMode ? 'Tách nhạc từ video' : 'Bản tải lên cá nhân');
+
+      const defaultEnd = Math.min(decoded.duration, 45);
+      setTrimStart(0);
+      setTrimEnd(Number(defaultEnd.toFixed(2)));
+      setPlayhead(0);
+      setZoom(1);
+      setViewStart(0);
+      setStatusBanner(
+        videoMode
+          ? `Đã tách xong nhạc từ video "${file.name}" (${formatTime(decoded.duration, false)}). Kéo 2 thanh đỏ để chọn đoạn hay nhất!`
+          : `Đã tải "${file.name}" (${formatTime(decoded.duration, false)}). Kéo 2 thanh đỏ để chọn đoạn điệp khúc đẹp nhất!`
+      );
+    } catch (err) {
+      const fallback = videoMode
+        ? 'Không thể tách âm thanh từ video này (có thể video không có tiếng hoặc định dạng chưa hỗ trợ). Hãy thử video MP4/MOV/WebM khác.'
+        : 'Không thể đọc tệp nhạc này. Hãy thử MP3, WAV, M4A, OGG hoặc video MP4/MOV.';
+      setErrorMsg(err instanceof Error && err.message ? err.message : fallback);
+    } finally {
+      setIsDecoding(false);
+    }
+  };
+
+  // Initialize preview engine & load either pending uploaded file or default sample melody
   useEffect(() => {
     const engine = new LiveAudioPreview();
     previewEngineRef.current = engine;
     let mounted = true;
 
     const loadInitial = async () => {
+      if (pendingFile) {
+        onPendingFileConsumed?.();
+        await handleFileSelected(pendingFile);
+        return;
+      }
+      setDecodingLabel('Đang tải giai điệu mẫu...');
       setIsDecoding(true);
       try {
         const buf = await synthesizeSampleMelody('piano-sunrise');
@@ -125,11 +206,6 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
     setEndInput(formatTime(trimEnd));
   }, [trimEnd]);
 
-  const stopPlayback = () => {
-    previewEngineRef.current?.stop();
-    setIsPlaying(false);
-  };
-
   const startPlaybackAt = (fromSec: number) => {
     if (!audioBuffer || !previewEngineRef.current) return;
     previewEngineRef.current.start(audioBuffer, {
@@ -158,49 +234,11 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
     }
   };
 
-  const handleFileSelected = async (file: File | undefined | null) => {
-    if (!file) return;
-    stopPlayback();
-    setErrorMsg('');
-    setStatusBanner('');
-
-    if (file.size > 40 * 1024 * 1024) {
-      setErrorMsg('Tệp âm thanh vượt quá 40MB. Vui lòng chọn tệp gọn nhẹ hơn.');
-      return;
-    }
-
-    setIsDecoding(true);
-    try {
-      const decoded = await decodeAudioFile(file);
-      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
-      setAudioBuffer(decoded);
-      setSourceType('uploaded');
-      setActiveSampleId('');
-      setTrackTitle(cleanName || 'Nhạc cưới của chúng mình');
-      setTrackArtist('Bản tải lên cá nhân');
-
-      const defaultEnd = Math.min(decoded.duration, 45);
-      setTrimStart(0);
-      setTrimEnd(Number(defaultEnd.toFixed(2)));
-      setPlayhead(0);
-      setZoom(1);
-      setViewStart(0);
-      setStatusBanner(
-        `Đã giải mã "${file.name}" (${formatTime(decoded.duration, false)}, ${decoded.sampleRate / 1000}kHz). Kéo 2 thanh đỏ để chọn đoạn điệp khúc đẹp nhất!`
-      );
-    } catch {
-      setErrorMsg(
-        'Không thể giải mã tệp âm thanh này. Hãy thử định dạng MP3, WAV, M4A hoặc OGG chuẩn.'
-      );
-    } finally {
-      setIsDecoding(false);
-    }
-  };
-
   const handleSelectSample = async (sampleId: string) => {
     stopPlayback();
     setErrorMsg('');
     setStatusBanner('');
+    setDecodingLabel('Đang tạo giai điệu mẫu...');
     setIsDecoding(true);
     try {
       const spec = SAMPLE_MELODIES.find((m) => m.id === sampleId) || SAMPLE_MELODIES[0];
@@ -208,6 +246,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
       setAudioBuffer(buf);
       setActiveSampleId(spec.id);
       setSourceType('sample');
+      setUploadedFileMeta(null);
       setTrackTitle(spec.title);
       setTrackArtist(spec.artist);
       setTrimStart(0);
@@ -287,7 +326,6 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
         quality,
       });
 
-      // Persist rendered clip to Express server so published links play the exact trimmed audio
       let persistedUrl = rendered.objectUrl;
       let persistedSize = rendered.sizeBytes;
       try {
@@ -304,7 +342,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
           }
         }
       } catch {
-        // Fallback to local objectUrl if offline
+        // Fallback to local objectUrl if offline / static GitHub Pages
       }
 
       onApplyMusic({
@@ -328,7 +366,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
       });
 
       setStatusBanner(
-        `Đã cắt & áp dụng đoạn nhạc (${formatTime(rendered.duration)} • ${formatFileSize(persistedSize)}) vào thiệp cưới!`
+        `Đã áp dụng đoạn nhạc "${trackTitle.trim() || 'Nhạc cưới'}" (${formatTime(rendered.duration)}) vào thiệp cưới!`
       );
     } catch (err) {
       setErrorMsg(
@@ -379,14 +417,12 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
 
   return (
     <section className="audio-studio-page" aria-label="Phòng cắt và tinh chỉnh nhạc cưới">
-      <div className="audio-studio-inner">
+      <div className="audio-studio-inner audio-studio-clean">
+        {/* Compact Header */}
         <header className="audio-studio-header">
           <div>
-            <p className="eyebrow-text">PHÒNG THU &amp; CẮT NHẠC DOPHIN</p>
-            <h1 className="audio-studio-title">Tải nhạc lên, cắt đoạn điệp khúc &amp; xử lý êm ái</h1>
-            <p className="audio-studio-subtitle">
-              Chọn bản nhạc kỷ niệm của hai bạn (MP3, WAV, M4A, OGG), kéo thả chính xác từng phần mười giây và thêm hiệu ứng vào êm – kết mượt trực tiếp trên trình duyệt.
-            </p>
+            <p className="eyebrow-text">PHÒNG NHẠC DOPHIN</p>
+            <h1 className="audio-studio-title">Thêm &amp; Cắt Nhạc Cưới (Hỗ trợ cả Video)</h1>
           </div>
           {onBackToStudio && (
             <button type="button" className="btn btn-secondary" onClick={onBackToStudio}>
@@ -395,57 +431,91 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
           )}
         </header>
 
-        {/* Source Selection Row: Upload Dropzone + Curated Built-in Samples */}
-        <div className="audio-source-grid">
-          <div
-            className={`audio-dropzone ${isDragOver ? 'is-dragover' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragOver(true);
-            }}
-            onDragLeave={() => setIsDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragOver(false);
-              void handleFileSelected(e.dataTransfer.files?.[0]);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
-            }}
-          >
-            <input
-              ref={fileInputRef}
-              id="audio-file-upload"
-              type="file"
-              accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"
-              className="sr-only"
-              onChange={(e) => {
-                void handleFileSelected(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-            <div className="audio-dropzone-icon">
-              {isDecoding ? <Loader2 size={24} className="spin" /> : <Upload size={24} />}
+        {/* STEP 1: CHOOSE AUDIO OR VIDEO SOURCE */}
+        <div className="audio-step-card">
+          <div className="audio-step-head">
+            <div className="audio-step-title">
+              <span className="audio-step-num">1</span>
+              <strong>Chọn file nhạc hoặc video</strong>
             </div>
-            <div>
-              <div className="audio-dropzone-title">
-                {isDecoding ? 'Đang giải mã sóng âm...' : 'Tải bản nhạc từ thiết bị lên'}
-              </div>
-              <div className="audio-dropzone-meta">
-                Kéo thả hoặc nhấn để chọn tệp MP3, WAV, M4A, OGG, FLAC (tối đa 40MB)
-              </div>
+            <div className="segmented-inline audio-source-tabs">
+              <button
+                type="button"
+                id="audio-tab-upload"
+                className={sourceTab === 'upload' ? 'is-active' : ''}
+                onClick={() => setSourceTab('upload')}
+              >
+                <Upload size={13} />
+                <span>Tải nhạc / video</span>
+              </button>
+              <button
+                type="button"
+                id="audio-tab-samples"
+                className={sourceTab === 'samples' ? 'is-active' : ''}
+                onClick={() => setSourceTab('samples')}
+              >
+                <Sparkles size={13} />
+                <span>Nhạc mẫu có sẵn</span>
+              </button>
             </div>
           </div>
 
-          <div className="audio-samples-card">
-            <div className="audio-samples-label">
-              <Sparkles size={14} />
-              <span>Hoặc thử nhanh giai điệu mẫu của xưởng</span>
+          {sourceTab === 'upload' ? (
+            <div
+              className={`audio-dropzone audio-dropzone-clean ${isDragOver ? 'is-dragover' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+              }}
+              onDragLeave={() => setIsDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragOver(false);
+                void handleFileSelected(e.dataTransfer.files?.[0]);
+              }}
+              onClick={() => fileInputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+              }}
+            >
+              <input
+                ref={fileInputRef}
+                id="audio-file-upload"
+                type="file"
+                accept={MEDIA_ACCEPT_ATTR}
+                className="sr-only"
+                onChange={(e) => {
+                  void handleFileSelected(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+              <div className="audio-dropzone-icon">
+                {isDecoding ? (
+                  <Loader2 size={24} className="spin" />
+                ) : uploadedFileMeta?.isVideo ? (
+                  <Film size={24} />
+                ) : (
+                  <Upload size={24} />
+                )}
+              </div>
+              <div className="audio-dropzone-copy">
+                <div className="audio-dropzone-title">
+                  {isDecoding
+                    ? decodingLabel
+                    : uploadedFileMeta
+                      ? `Đã chọn: ${uploadedFileMeta.name} (chạm để đổi file khác)`
+                      : 'Chạm để chọn file nhạc hoặc video từ điện thoại / máy tính'}
+                </div>
+                <div className="audio-dropzone-meta">
+                  Nhạc: <strong>MP3, WAV, M4A, AAC, OGG</strong> • Video:{' '}
+                  <strong>MP4, MOV, WebM, MKV</strong> (tự động tách nhạc, tối đa 150MB)
+                </div>
+              </div>
             </div>
-            <div className="audio-samples-list">
+          ) : (
+            <div className="audio-samples-list audio-samples-clean">
               {SAMPLE_MELODIES.map((m) => (
                 <button
                   key={m.id}
@@ -453,7 +523,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
                   className={`sample-chip ${sourceType === 'sample' && activeSampleId === m.id ? 'is-active' : ''}`}
                   onClick={() => void handleSelectSample(m.id)}
                 >
-                  <Music size={14} />
+                  <Music size={15} />
                   <span className="sample-chip-text">
                     <strong>{m.title}</strong>
                     <small>{m.mood}</small>
@@ -461,7 +531,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
                 </button>
               ))}
             </div>
-          </div>
+          )}
         </div>
 
         {errorMsg && (
@@ -476,31 +546,14 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
           </div>
         )}
 
-        {/* Main Waveform Workstation */}
-        <div className="waveform-deck">
-          {/* Deck Top Bar: Track info + Zoom & Quick Clip presets */}
-          <div className="waveform-deck-bar">
-            <div className="track-meta-inputs">
-              <input
-                type="text"
-                className="track-title-input"
-                value={trackTitle}
-                onChange={(e) => setTrackTitle(e.target.value)}
-                placeholder="Tên bài hát hiển thị trên thiệp..."
-                aria-label="Tên bài hát"
-              />
-              <input
-                type="text"
-                className="track-artist-input"
-                value={trackArtist}
-                onChange={(e) => setTrackArtist(e.target.value)}
-                placeholder="Nghệ sĩ / Ca sĩ..."
-                aria-label="Tên nghệ sĩ"
-              />
+        {/* STEP 2: TRIM & PREVIEW WAVEFORM */}
+        <div className="audio-step-card waveform-deck">
+          <div className="audio-step-head">
+            <div className="audio-step-title">
+              <span className="audio-step-num">2</span>
+              <strong>Kéo 2 thanh đỏ chọn đoạn nhạc hay nhất</strong>
             </div>
-
             <div className="waveform-zoom-tools">
-              <span className="tool-label">Đoạn nhanh:</span>
               {([15, 30, 45, 60] as const).map((sec) => (
                 <button
                   key={sec}
@@ -543,7 +596,6 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
             </div>
           </div>
 
-          {/* Interactive Waveform Canvas */}
           <WaveformCanvas
             buffer={audioBuffer}
             trimStart={trimStart}
@@ -567,7 +619,6 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
             }}
           />
 
-          {/* Pan Scrollbar when zoomed */}
           {zoom > 1.05 && (
             <div className="waveform-pan-row">
               <span className="mono pan-label">Trượt vùng xem</span>
@@ -583,7 +634,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
             </div>
           )}
 
-          {/* Transport Bar */}
+          {/* Clean Transport & Timecodes */}
           <div className="transport-bar">
             <div className="transport-left">
               <button
@@ -646,137 +697,34 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
                 />
               </label>
               <div className="timecode-duration">
-                <span>Thời lượng</span>
+                <span>Độ dài</span>
                 <strong className="mono">{formatTime(Math.max(0, trimEnd - trimStart))}</strong>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Pro Mastering Controls */}
-        <div className="mastering-grid">
-          <div className="mastering-panel">
-            <div className="panel-heading">
-              <Sliders size={16} />
-              <h2>Chuyển cảnh &amp; Âm lượng</h2>
-            </div>
-
-            <div className="slider-field">
-              <div className="slider-label-row">
-                <label htmlFor="fade-in-slider">Vào êm (Fade-In)</label>
-                <span className="mono">{fadeIn.toFixed(1)}s</span>
-              </div>
+          {/* Compact Track Name + Primary Action Row */}
+          <div className="audio-apply-bar">
+            <div className="track-meta-inputs">
               <input
-                id="fade-in-slider"
-                type="range"
-                min={0}
-                max={6}
-                step={0.1}
-                value={fadeIn}
-                onChange={(e) => setFadeIn(Number(e.target.value))}
-                className="studio-range"
+                type="text"
+                className="track-title-input"
+                value={trackTitle}
+                onChange={(e) => setTrackTitle(e.target.value)}
+                placeholder="Tên bài hát hiển thị trên thiệp..."
+                aria-label="Tên bài hát"
+              />
+              <input
+                type="text"
+                className="track-artist-input"
+                value={trackArtist}
+                onChange={(e) => setTrackArtist(e.target.value)}
+                placeholder="Ca sĩ / Nghệ sĩ..."
+                aria-label="Tên nghệ sĩ"
               />
             </div>
 
-            <div className="slider-field">
-              <div className="slider-label-row">
-                <label htmlFor="fade-out-slider">Kết mượt (Fade-Out)</label>
-                <span className="mono">{fadeOut.toFixed(1)}s</span>
-              </div>
-              <input
-                id="fade-out-slider"
-                type="range"
-                min={0}
-                max={6}
-                step={0.1}
-                value={fadeOut}
-                onChange={(e) => setFadeOut(Number(e.target.value))}
-                className="studio-range"
-              />
-            </div>
-
-            <div className="slider-field">
-              <div className="slider-label-row">
-                <label htmlFor="gain-slider">
-                  <Volume2 size={14} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-                  Âm lượng đầu ra
-                </label>
-                <span className="mono">{Math.round(gain * 100)}%</span>
-              </div>
-              <input
-                id="gain-slider"
-                type="range"
-                min={0.25}
-                max={1.75}
-                step={0.05}
-                value={gain}
-                onChange={(e) => setGain(Number(e.target.value))}
-                className="studio-range"
-              />
-            </div>
-
-            <div className="toggle-stack">
-              <label className="studio-switch">
-                <input
-                  type="checkbox"
-                  checked={normalize}
-                  onChange={(e) => setNormalize(e.target.checked)}
-                />
-                <span>Chuẩn hóa âm lượng tự động (cân bằng bài hát nhỏ/to)</span>
-              </label>
-
-              <label className="studio-switch">
-                <input
-                  type="checkbox"
-                  checked={autoPlayOnOpen}
-                  onChange={(e) => setAutoPlayOnOpen(e.target.checked)}
-                />
-                <span>Tự động phát nhạc khi khách mời nhấn mở phong bì thiệp</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="mastering-panel">
-            <div className="panel-heading">
-              <Scissors size={16} />
-              <h2>Sắc thái âm thanh &amp; Xuất bản</h2>
-            </div>
-
-            <div className="tone-grid">
-              {TONE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`tone-card ${tonePreset === opt.id ? 'is-selected' : ''}`}
-                  onClick={() => setTonePreset(opt.id)}
-                >
-                  <strong>{opt.label}</strong>
-                  <small>{opt.desc}</small>
-                </button>
-              ))}
-            </div>
-
-            <div className="quality-row">
-              <span className="field-caption">Chất lượng xuất tệp</span>
-              <div className="segmented-inline">
-                <button
-                  type="button"
-                  className={quality === 'mobile' ? 'is-active' : ''}
-                  onClick={() => setQuality('mobile')}
-                >
-                  Gọn nhẹ (Di động • 22kHz)
-                </button>
-                <button
-                  type="button"
-                  className={quality === 'studio' ? 'is-active' : ''}
-                  onClick={() => setQuality('studio')}
-                >
-                  Studio Stereo (32kHz)
-                </button>
-              </div>
-            </div>
-
-            <div className="audio-export-actions">
+            <div className="audio-apply-btns">
               <button
                 type="button"
                 id="apply-audio-btn"
@@ -785,7 +733,7 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
                 disabled={!audioBuffer || isRendering || isDecoding}
               >
                 {isRendering ? <Loader2 size={17} className="spin" /> : <Scissors size={17} />}
-                <span>{isRendering ? 'Đang cắt & lưu nhạc...' : 'Cắt & Áp dụng vào thiệp cưới'}</span>
+                <span>{isRendering ? 'Đang lưu nhạc...' : 'Áp dụng nhạc vào thiệp'}</span>
               </button>
 
               <button
@@ -794,12 +742,151 @@ export const AudioStudio: React.FC<AudioStudioProps> = ({
                 className="btn btn-secondary"
                 onClick={() => void handleDownloadClip()}
                 disabled={!audioBuffer || isRendering || isDecoding}
+                title="Tải về file nhạc đã cắt (.wav)"
               >
                 <Download size={16} />
-                <span>Tải tệp đã cắt (.wav)</span>
+                <span>Tải .wav</span>
               </button>
             </div>
           </div>
+        </div>
+
+        {/* OPTIONAL COLLAPSIBLE ADVANCED MASTERING (Tucked away so UI stays super clean!) */}
+        <div className="audio-advanced-accordion">
+          <button
+            type="button"
+            id="audio-advanced-toggle"
+            className="audio-advanced-trigger"
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced((v) => !v)}
+          >
+            <span className="audio-advanced-trigger-left">
+              <Sliders size={15} />
+              <strong>Tùy chỉnh nâng cao</strong>
+              <small>
+                Vào êm {fadeIn.toFixed(1)}s • Kết mượt {fadeOut.toFixed(1)}s • Âm lượng{' '}
+                {Math.round(gain * 100)}%
+              </small>
+            </span>
+            {showAdvanced ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+
+          {showAdvanced && (
+            <div className="mastering-grid audio-advanced-body">
+              <div className="mastering-panel">
+                <div className="slider-field">
+                  <div className="slider-label-row">
+                    <label htmlFor="fade-in-slider">Vào êm (Fade-In)</label>
+                    <span className="mono">{fadeIn.toFixed(1)}s</span>
+                  </div>
+                  <input
+                    id="fade-in-slider"
+                    type="range"
+                    min={0}
+                    max={6}
+                    step={0.1}
+                    value={fadeIn}
+                    onChange={(e) => setFadeIn(Number(e.target.value))}
+                    className="studio-range"
+                  />
+                </div>
+
+                <div className="slider-field">
+                  <div className="slider-label-row">
+                    <label htmlFor="fade-out-slider">Kết mượt (Fade-Out)</label>
+                    <span className="mono">{fadeOut.toFixed(1)}s</span>
+                  </div>
+                  <input
+                    id="fade-out-slider"
+                    type="range"
+                    min={0}
+                    max={6}
+                    step={0.1}
+                    value={fadeOut}
+                    onChange={(e) => setFadeOut(Number(e.target.value))}
+                    className="studio-range"
+                  />
+                </div>
+
+                <div className="slider-field">
+                  <div className="slider-label-row">
+                    <label htmlFor="gain-slider">
+                      <Volume2 size={14} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                      Âm lượng đầu ra
+                    </label>
+                    <span className="mono">{Math.round(gain * 100)}%</span>
+                  </div>
+                  <input
+                    id="gain-slider"
+                    type="range"
+                    min={0.25}
+                    max={1.75}
+                    step={0.05}
+                    value={gain}
+                    onChange={(e) => setGain(Number(e.target.value))}
+                    className="studio-range"
+                  />
+                </div>
+
+                <div className="toggle-stack">
+                  <label className="studio-switch">
+                    <input
+                      type="checkbox"
+                      checked={normalize}
+                      onChange={(e) => setNormalize(e.target.checked)}
+                    />
+                    <span>Tự cân bằng âm lượng bài hát</span>
+                  </label>
+
+                  <label className="studio-switch">
+                    <input
+                      type="checkbox"
+                      checked={autoPlayOnOpen}
+                      onChange={(e) => setAutoPlayOnOpen(e.target.checked)}
+                    />
+                    <span>Tự động phát nhạc khi khách nhấn mở thiệp</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="mastering-panel">
+                <span className="field-caption">Sắc thái âm thanh</span>
+                <div className="tone-grid">
+                  {TONE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`tone-card ${tonePreset === opt.id ? 'is-selected' : ''}`}
+                      onClick={() => setTonePreset(opt.id)}
+                    >
+                      <strong>{opt.label}</strong>
+                      <small>{opt.desc}</small>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="quality-row">
+                  <span className="field-caption">Chất lượng xuất tệp</span>
+                  <div className="segmented-inline">
+                    <button
+                      type="button"
+                      className={quality === 'mobile' ? 'is-active' : ''}
+                      onClick={() => setQuality('mobile')}
+                    >
+                      Gọn nhẹ (Di động)
+                    </button>
+                    <button
+                      type="button"
+                      className={quality === 'studio' ? 'is-active' : ''}
+                      onClick={() => setQuality('studio')}
+                    >
+                      Studio Stereo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </section>

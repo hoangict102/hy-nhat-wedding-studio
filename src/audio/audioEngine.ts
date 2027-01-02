@@ -30,10 +30,119 @@ export function getAudioContext(): AudioContext {
   return sharedDecodeCtx;
 }
 
+export const MEDIA_ACCEPT_ATTR =
+  'audio/*,video/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov,.webm,.m4v,.mkv,.3gp';
+
+const VIDEO_EXT_RE = /\.(mp4|mov|webm|m4v|mkv|3gp|avi|ogv)$/i;
+
+export function isVideoFile(file: File): boolean {
+  return file.type.startsWith('video/') || VIDEO_EXT_RE.test(file.name);
+}
+
+/**
+ * Fallback audio extractor for video containers (e.g. certain WebM/MOV/MKV files)
+ * that Web Audio's decodeAudioData cannot demux directly.
+ */
+async function extractAudioViaVideoElement(file: File, ctx: AudioContext): Promise<AudioBuffer> {
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('Trình duyệt không hỗ trợ tách âm thanh từ định dạng video này.');
+  }
+
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.src = url;
+  video.muted = false;
+  video.volume = 0.01;
+  video.playsInline = true;
+  video.crossOrigin = 'anonymous';
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const onLoaded = () => resolve();
+      const onError = () => reject(new Error('Không thể đọc dữ liệu video.'));
+      video.addEventListener('loadedmetadata', onLoaded, { once: true });
+      video.addEventListener('error', onError, { once: true });
+      video.load();
+    });
+
+    const captureFn =
+      (video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream })
+        .captureStream ||
+      (video as HTMLVideoElement & { mozCaptureStream?: () => MediaStream }).mozCaptureStream;
+
+    if (!captureFn) {
+      throw new Error('Trình duyệt hiện tại không hỗ trợ tách âm thanh trực tiếp từ video này.');
+    }
+
+    const stream = captureFn.call(video);
+    const audioTracks = stream.getAudioTracks();
+    if (audioTracks.length === 0) {
+      throw new Error('Video này không có rãnh âm thanh (audio track).');
+    }
+
+    const audioOnlyStream = new MediaStream(audioTracks);
+    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    const recorder = mimeType
+      ? new MediaRecorder(audioOnlyStream, { mimeType })
+      : new MediaRecorder(audioOnlyStream);
+
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    // Cap extraction to 90s at fast playback rate so users don't wait long
+    const maxExtractSec = Math.min(video.duration || 60, 90);
+    const done = new Promise<Blob>((resolve, reject) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
+      recorder.onerror = () => reject(new Error('Lỗi khi tách âm thanh từ video.'));
+    });
+
+    recorder.start(250);
+    video.playbackRate = 4;
+    await video.play();
+
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        if (video.ended || video.currentTime >= maxExtractSec) {
+          resolve();
+        } else {
+          window.setTimeout(check, 120);
+        }
+      };
+      video.addEventListener('ended', () => resolve(), { once: true });
+      check();
+    });
+
+    video.pause();
+    if (recorder.state !== 'inactive') recorder.stop();
+    const recordedBlob = await done;
+    const buf = await recordedBlob.arrayBuffer();
+    return await ctx.decodeAudioData(buf.slice(0));
+  } finally {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function decodeAudioFile(file: File): Promise<AudioBuffer> {
-  const arrayBuffer = await file.arrayBuffer();
   const ctx = getAudioContext();
-  return await ctx.decodeAudioData(arrayBuffer.slice(0));
+  if (ctx.state === 'suspended') {
+    await ctx.resume().catch(() => undefined);
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  try {
+    return await ctx.decodeAudioData(arrayBuffer.slice(0));
+  } catch (primaryErr) {
+    if (isVideoFile(file)) {
+      return await extractAudioViaVideoElement(file, ctx);
+    }
+    throw primaryErr;
+  }
 }
 
 export async function decodeAudioFromUrl(url: string): Promise<AudioBuffer> {
